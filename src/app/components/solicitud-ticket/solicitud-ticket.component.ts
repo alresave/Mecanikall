@@ -61,6 +61,23 @@ const MARCAS_VEHICULOS: MarcaVehiculo[] = [
         }
 
         @if (vista() === 'formulario') {
+          <section class="mb-6 rounded-3xl border border-cyan-400/30 bg-slate-800 p-5" aria-labelledby="titulo-chat">
+            <p class="text-xs font-bold tracking-[.16em] text-cyan-300">ASESOR MECANIKALL AI</p>
+            <h2 id="titulo-chat" class="mt-2 text-xl font-bold">Cuéntanos qué le pasa a tu auto</h2>
+            <p class="mt-2 text-sm text-slate-400">Conversación orientativa. El diagnóstico requiere una revisión profesional.</p>
+            <div class="mt-4 max-h-96 space-y-3 overflow-y-auto" role="log" aria-live="polite" aria-label="Conversación con el asesor">
+              @if (!chatWeb().length) { <p class="rounded-xl bg-slate-900 px-3 py-2 text-sm text-slate-200">Hola, ¿qué le ocurre a tu vehículo?</p> }
+              @for (mensaje of chatWeb(); track $index) { <p class="whitespace-pre-line rounded-xl px-3 py-2 text-sm" [class]="mensaje.role === 'user' ? 'ml-8 bg-slate-700 text-slate-100' : 'mr-3 bg-cyan-950/50 text-slate-200'">{{ mensaje.content }}</p> }
+            </div>
+            @if (errorChat()) { <p role="alert" class="mt-3 text-sm text-red-300">{{ errorChat() }}</p> }
+            @if (chatWeb().length >= 30) { <p class="mt-3 text-sm text-amber-200">Esta conversación alcanzó su límite. Inicia una nueva para continuar.</p> }
+            <form class="mt-4 flex gap-2" (ngSubmit)="enviarChatWeb()">
+              <label class="sr-only" for="mensaje-chat-web">Tu mensaje</label>
+              <input id="mensaje-chat-web" class="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm" [value]="textoChatWeb()" (input)="textoChatWeb.set($any($event.target).value)" [disabled]="enviandoChat() || chatWeb().length >= 30" maxlength="2000" placeholder="Escribe tu mensaje…" />
+              <button type="submit" class="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-50" [disabled]="enviandoChat() || !textoChatWeb().trim() || chatWeb().length >= 30">{{ enviandoChat() ? 'Enviando…' : 'Enviar' }}</button>
+            </form>
+            @if (chatWeb().length) { <button type="button" class="mt-3 text-sm text-slate-400 underline" [disabled]="enviandoChat()" (click)="reiniciarChatWeb()">Iniciar otra conversación</button> }
+          </section>
           <div class="rounded-3xl border border-slate-700/70 bg-slate-800 p-5 shadow-2xl shadow-black/30">
             <p class="text-sm font-medium text-orange-400">REPORTA TU FALLA</p>
             <h1 class="mt-2 text-2xl font-bold tracking-tight">Te conectamos con ayuda cerca de ti.</h1>
@@ -158,6 +175,11 @@ export class SolicitudTicketComponent {
   readonly seleccionandoOferta = signal<number | null>(null);
   readonly evidencia = signal<{ archivo: File; nombre: string; url: string; esImagen: boolean }[]>([]);
   readonly historial = signal<Ticket[]>([]);
+  readonly chatWeb = signal<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  readonly textoChatWeb = signal('');
+  readonly enviandoChat = signal(false);
+  readonly errorChat = signal<string | null>(null);
+  private sesionChatWeb = crypto.randomUUID();
   readonly conversacionIa = signal<{ role: 'user' | 'assistant'; content: string }[]>([]);
   readonly sesionIa = signal<string | null>(null);
   readonly preguntaIa = signal('');
@@ -183,6 +205,29 @@ export class SolicitudTicketComponent {
   });
 
   constructor() { void this.cargarHistorial(); this.destroyRef.onDestroy(() => { void this.supabase.cancelarSuscripcion(this.canal); void this.supabase.cancelarSuscripcion(this.canalOfertas); this.limpiarEvidencia(); }); }
+
+  async enviarChatWeb(): Promise<void> {
+    const contenido = this.textoChatWeb().trim();
+    if (!contenido || this.enviandoChat() || this.chatWeb().length >= 30) return;
+    const mensajes = [...this.chatWeb(), { role: 'user' as const, content: contenido }];
+    this.enviandoChat.set(true);
+    this.errorChat.set(null);
+    try {
+      const respuesta = await this.supabase.continuarDiagnostico(this.sesionChatWeb, mensajes);
+      this.chatWeb.set([...mensajes, { role: 'assistant', content: respuesta.reply }]);
+      this.textoChatWeb.set('');
+    } catch {
+      this.errorChat.set('No pudimos enviar tu mensaje. Intenta de nuevo.');
+    } finally { this.enviandoChat.set(false); }
+  }
+
+  reiniciarChatWeb(): void {
+    if (this.enviandoChat()) return;
+    this.chatWeb.set([]);
+    this.textoChatWeb.set('');
+    this.errorChat.set(null);
+    this.sesionChatWeb = crypto.randomUUID();
+  }
 
   campoInvalido(nombre: keyof typeof this.formulario.controls): boolean {
     const control = this.formulario.controls[nombre];
