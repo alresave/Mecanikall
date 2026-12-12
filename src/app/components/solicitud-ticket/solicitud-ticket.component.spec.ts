@@ -20,6 +20,7 @@ describe('SolicitudTicketComponent', () => {
       generarPrediagnostico: vi.fn().mockResolvedValue({
         readyForDiagnosis: true,
         reply: 'Prediagnóstico listo.',
+        workshopSummary: 'Nissan Versa: vibra al frenar; requiere revisión.',
         diagnostic: { urgency: 'medium', possibleCauses: ['Balatas'], estimatedCostMxn: '$1,000', nextStep: 'Revisión' },
       }),
       obtenerOfertasParaCliente: vi.fn().mockResolvedValue([]),
@@ -62,6 +63,25 @@ describe('SolicitudTicketComponent', () => {
     expect(component.idTicket()).toBe(31);
     expect(component.vista()).toBe('buscando');
     expect(service['suscribirATicket']).toHaveBeenCalledWith(31, expect.any(Function), expect.any(Function));
+  });
+
+  it('comparte el resumen y solo incluye el chat con autorización', async () => {
+    establecerUbicacionExitosa();
+    completarFormulario(component);
+    component.chatWeb.set([{ role: 'user', content: 'La vibración comenzó ayer.' }]);
+    component.incluirChatEnSolicitud.set(true);
+    await component.enviar();
+    expect(service['generarPrediagnostico']).toHaveBeenCalledWith(expect.objectContaining({ conversacionCliente: 'La vibración comenzó ayer.' }));
+    expect(service['solicitarAyuda']).toHaveBeenCalledWith(expect.objectContaining({ descripcion_falla: expect.stringContaining('Nissan Versa: vibra al frenar') }));
+    expect(service['solicitarAyuda']).toHaveBeenCalledWith(expect.objectContaining({ descripcion_falla: expect.stringContaining('DATOS ORIGINALES DE LA SOLICITUD') }));
+  });
+
+  it('no comparte la conversación si no se autoriza', async () => {
+    establecerUbicacionExitosa();
+    completarFormulario(component);
+    component.chatWeb.set([{ role: 'user', content: 'Mensaje privado.' }]);
+    await component.enviar();
+    expect(service['generarPrediagnostico']).toHaveBeenCalledWith(expect.objectContaining({ conversacionCliente: undefined }));
   });
 
   it('asigna el taller y habilita el contacto al aceptar una oferta', async () => {

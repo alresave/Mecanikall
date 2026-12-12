@@ -142,6 +142,7 @@ const MARCAS_VEHICULOS: MarcaVehiculo[] = [
                 <input class="mt-2 w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 outline-none transition placeholder:text-slate-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20" formControlName="motor_transmision" placeholder="Ej. 1.6 automático" />
               </label>
               <fieldset class="block text-sm font-medium"><legend>¿El auto puede circular con seguridad?</legend><div class="mt-2 grid grid-cols-2 gap-3"><label class="rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-center"><input class="mr-2" type="radio" formControlName="puede_circular" value="yes" />Sí</label><label class="rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-center"><input class="mr-2" type="radio" formControlName="puede_circular" value="no" />No</label></div>@if (campoInvalido('puede_circular')) { <span class="mt-1 block text-xs text-red-300">Selecciona una opción.</span> }</fieldset>
+              @if (chatWeb().length) { <label class="flex items-start gap-3 text-sm text-slate-300"><input class="mt-1" type="checkbox" [checked]="incluirChatEnSolicitud()" (change)="incluirChatEnSolicitud.set($any($event.target).checked)" /> <span>Incluir mis mensajes del chat para preparar el resumen que recibirán los talleres.</span></label> }
               <button class="w-full rounded-xl bg-orange-500 px-4 py-3.5 font-bold text-slate-950 transition hover:bg-orange-400 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50" type="submit" [disabled]="formulario.invalid">Obtener diagnóstico y solicitar ayuda</button>
             </form>
           </div>
@@ -175,6 +176,7 @@ export class SolicitudTicketComponent {
   readonly seleccionandoOferta = signal<number | null>(null);
   readonly evidencia = signal<{ archivo: File; nombre: string; url: string; esImagen: boolean }[]>([]);
   readonly historial = signal<Ticket[]>([]);
+  readonly incluirChatEnSolicitud = signal(false);
   readonly chatWeb = signal<{ role: 'user' | 'assistant'; content: string }[]>([]);
   readonly textoChatWeb = signal('');
   readonly enviandoChat = signal(false);
@@ -224,6 +226,7 @@ export class SolicitudTicketComponent {
   reiniciarChatWeb(): void {
     if (this.enviandoChat()) return;
     this.chatWeb.set([]);
+    this.incluirChatEnSolicitud.set(false);
     this.textoChatWeb.set('');
     this.errorChat.set(null);
     this.sesionChatWeb = crypto.randomUUID();
@@ -284,6 +287,7 @@ export class SolicitudTicketComponent {
       let prediagnostico: DiagnosticoAi | null = null;
       let diagnosticoListo = false;
       let textoDiagnostico: string | null = null;
+      let resumenTaller: string | null = null;
       try {
         const respuestaIa = await this.supabase.generarPrediagnostico({
           vehiculo,
@@ -291,16 +295,19 @@ export class SolicitudTicketComponent {
           sintoma: valores.descripcion_falla,
           puedeCircular: valores.puede_circular as 'yes' | 'no',
           observaciones: observacionesDiagnostico,
+          conversacionCliente: this.incluirChatEnSolicitud() ? this.chatWeb().filter((mensaje) => mensaje.role === 'user').map((mensaje) => mensaje.content).join(' | ').slice(0, 900) : undefined,
         });
         prediagnostico = respuestaIa.diagnostic;
         diagnosticoListo = respuestaIa.readyForDiagnosis;
         textoDiagnostico = respuestaIa.reply;
+        resumenTaller = respuestaIa.workshopSummary ?? null;
         this.sesionIa.set(respuestaIa.sessionId);
         this.conversacionIa.set(respuestaIa.mensajes ?? []);
       } catch {
         this.aviso.set('No pudimos generar el pre-diagnóstico, pero tu solicitud fue enviada a los talleres cercanos.');
       }
       const descripcionDetallada = [
+        resumenTaller ? `RESUMEN PARA EL TALLER (generado por IA; confirmar con el cliente y la inspección)\n${resumenTaller}\n\nDATOS ORIGINALES DE LA SOLICITUD` : '',
         `Vehículo: ${vehiculo}.`,
         valores.motor_transmision ? `Motor/transmisión: ${valores.motor_transmision}.` : '',
         `Puede circular: ${valores.puede_circular === 'yes' ? 'Sí' : 'No'}.`,

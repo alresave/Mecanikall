@@ -26,6 +26,7 @@ interface TicketRequest {
 
 interface AiResponse {
   reply: string;
+  workshopSummary?: string | null;
   session: {
     vehicle: {
       brand: string | null;
@@ -254,9 +255,13 @@ Deno.serve(async (request) => {
       result.readyForDiagnosis && validTicketRequest(input.ticketRequest)
         ? await createTicket(input.sessionId, input.ticketRequest, result)
         : null;
+    const workshopSummary = typeof result.workshopSummary === "string" && result.workshopSummary.trim().length <= 1200
+      ? result.workshopSummary.trim() || null
+      : null;
     return Response.json({
       sessionId: input.sessionId,
       ...result,
+      workshopSummary,
       ticket: ticket
         ? { id: ticket.id_ticket, created: true }
         : { id: null, created: false },
