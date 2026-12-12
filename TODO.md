@@ -1,24 +1,33 @@
 # Próximos pasos · Mecanikall
 
-## Validación de producción
+## Validación prioritaria
 
-- [ ] Desplegar el commit más reciente en Vercel.
-- [ ] Configurar en Supabase `GOOGLE_AI_API_KEY` (o `GEMINI_API_KEY`) y, opcionalmente, `GOOGLE_AI_MODEL`; el pre-diagnóstico usa Gemini (`gemini-2.5-flash` por defecto).
-- [ ] Crear un ticket desde un teléfono con respuestas detalladas, una foto y un audio.
+- [ ] Probar visualmente el chat web en producción: inicio, varios turnos, reinicio, carga y error. La sesión anónima y dos respuestas del servicio ya se probaron; no sustituye la prueba de interfaz.
+- [ ] Identificar o preparar un entorno aislado con usuarios de cliente y taller antes de probar el flujo completo de tickets y adjuntos. Si se usa producción, evitar generar solicitudes u ofertas reales sin coordinación.
+- [ ] Crear desde un teléfono un ticket de prueba con respuestas detalladas, una foto y un audio.
 - [ ] Confirmar que el taller asignado puede ver la foto y reproducir el audio.
-- [ ] Confirmar que un usuario o taller no relacionado no puede abrir los adjuntos.
-- [ ] Verificar que Firebase, Supabase y Stripe tengan sus variables de producción configuradas en Vercel.
+- [ ] Confirmar que un cliente o taller no relacionado no puede abrir los adjuntos.
+- [ ] Verificar que Firebase, Supabase y Stripe tengan la configuración de producción necesaria en Vercel y en sus servicios correspondientes, sin registrar ni exponer secretos.
 
 ## Calidad y seguridad
 
-- [x] CI de GitHub Actions: pruebas unitarias y build de producción.
-- [x] Pruebas del flujo básico de solicitud y aceptación de oferta.
-- [x] Agregar pruebas para ubicación denegada, error de IA y carga fallida de adjuntos.
-- [x] Revisar periódicamente `npm audit`; verificado el 2026-08-03: 0 vulnerabilidades.
+- [ ] Agregar pruebas del chat web y sus errores, continuidad y reinicio; ampliar los casos del asistente para preguntas y señales de peligro en Mecanikall-AI.
+- [ ] Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
+- [ ] Ejecutar periódicamente `npm audit` y revisar sus hallazgos; la última revisión registrada fue el 2026-08-03.
+- [x] CI de GitHub Actions con pruebas unitarias y build de producción.
+- [x] Pruebas del flujo básico de solicitud y aceptación de oferta, ubicación denegada, error de IA y carga fallida de adjuntos.
 
-## Próximas mejoras de producto
+## Mejoras de producto
 
+- [ ] Recopilar retroalimentación de los talleres y ajustar las preguntas del ticket con base en los resultados.
 - [x] Permitir que el taller adjunte fotos del diagnóstico o de la cotización al cliente.
-- [x] Mostrar al cliente el pre-diagnóstico IA y el estado de su solicitud en un historial.
+- [x] Mostrar al cliente el prediagnóstico y el estado de su solicitud en un historial.
 - [x] Medir conversión: solicitud → oferta → aceptación → servicio concluido → suscripción.
-- [ ] Ajustar las preguntas del ticket según la retroalimentación de talleres.
+
+## Estado de publicación y configuración
+
+- [x] Aplicar en Supabase la migración `20260829120000_reporte_conversion.sql` para el reporte de conversión, según el registro previo.
+- [x] Publicar el chat web en Vercel y desplegar `mecanikall-ai` en Supabase el 2026-12-12; se validó el servicio de IA con dos turnos.
+- [x] Enviar a GitHub el commit `fff85bd` y desplegar la versión que lo contenía el 2026-08-29.
+- Ya no se requiere configurar Gemini para el prediagnóstico: la función web utiliza OpenAI. Supabase sigue siendo necesario para autenticación y otros servicios de la aplicación.
+- Los pendientes y la decisión sobre la integración anterior de WhatsApp están en el `TODO.md` del repositorio Mecanikall-AI.
