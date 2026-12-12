@@ -1,12 +1,9 @@
 /// <reference lib="deno.ns" />
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { askOpenAI } from "../_shared/openai.ts";
+import { WEB_PROMPT } from "./prompt.ts";
 
-/**
- * Webhook-ready AI orchestration for WhatsApp.
- * Required secrets: MECANIKALL_AI_SYSTEM_PROMPT and GOOGLE_AI_API_KEY (or GEMINI_API_KEY).
- * Optional: GOOGLE_AI_MODEL (defaults to gemini-2.5-flash).
- * Required webhook secret: MECANIKALL_AI_WEBHOOK_SECRET. Optional: AI_MODEL.
- */
+/** Web-compatible diagnostic endpoint using the shared OpenAI engine. */
 
 type ChatRole = "user" | "assistant";
 
@@ -81,16 +78,6 @@ const jsonHeaders = {
   "Content-Type": "application/json; charset=utf-8",
 };
 
-function systemPrompt(): string {
-  // Environment storage makes the prompt available after Supabase bundles the function.
-  const prompt = Deno.env.get("MECANIKALL_AI_SYSTEM_PROMPT");
-  if (!prompt) {
-    throw new Error(
-      "Falta MECANIKALL_AI_SYSTEM_PROMPT. Carga el contenido de system_prompt.txt como secreto.",
-    );
-  }
-  return prompt;
-}
 
 function errorResponse(message: string, status = 400): Response {
   return Response.json({ error: message }, { status, headers: jsonHeaders });
@@ -98,26 +85,8 @@ function errorResponse(message: string, status = 400): Response {
 
 function diagnosticErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
-  if (message.includes("Falta GOOGLE_AI_API_KEY")) {
-    return "La configuración de Google AI está incompleta.";
-  }
-  if (message.includes("Google AI rechazó la clave API")) {
-    return "La clave de Google AI no es válida.";
-  }
-  if (message.includes("Google AI rechazó los permisos")) {
-    return "La clave de Google AI no tiene permisos para usar Gemini.";
-  }
-  if (
-    message.includes("Google AI respondió 401") ||
-    message.includes("Google AI respondió 403")
-  ) return "La clave de Google AI no es válida o no tiene permisos.";
-  if (message.includes("Google AI respondió 429")) {
-    return "Google AI no tiene cuota disponible. Intenta más tarde.";
-  }
-  if (
-    message.includes("Google AI respondió 400") ||
-    message.includes("Google AI respondió 404")
-  ) return "El modelo de Google AI configurado no está disponible.";
+  if (message.includes("OPENAI_API_KEY")) return "La configuración de OpenAI está incompleta.";
+  if (message.includes("OpenAI HTTP 429")) return "OpenAI no tiene cuota disponible. Intenta más tarde.";
   return "No fue posible generar el pre-diagnóstico. Intenta de nuevo en unos minutos.";
 }
 
@@ -189,7 +158,7 @@ function parseResponse(value: string): AiResponse {
   return result;
 }
 
-/** Gemini requires alternating roles; WhatsApp can deliver consecutive messages from one sender. */
+/** Merge consecutive messages from the same sender. */
 function normalizeMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.reduce<ChatMessage[]>((normalized, message) => {
     const previous = normalized.at(-1);
@@ -251,51 +220,6 @@ async function createTicket(
   return data;
 }
 
-async function askGoogleAi(
-  prompt: string,
-  messages: ChatMessage[],
-): Promise<AiResponse> {
-  const key = Deno.env.get("GOOGLE_AI_API_KEY") ??
-    Deno.env.get("GEMINI_API_KEY");
-  if (!key) throw new Error("Falta GOOGLE_AI_API_KEY.");
-  const model = Deno.env.get("GOOGLE_AI_MODEL") ?? "gemini-2.5-flash";
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${
-      encodeURIComponent(model)
-    }:generateContent`,
-    {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: prompt }] },
-        contents: messages.map((message) => ({
-          role: message.role === "assistant" ? "model" : "user",
-          parts: [{ text: message.content }],
-        })),
-        generationConfig: {
-          temperature: 0.2,
-          response_mime_type: "application/json",
-        },
-      }),
-    },
-  );
-  if (!response.ok) {
-    const detail = await response.text();
-    if (/API_KEY_INVALID|API key not valid/i.test(detail)) {
-      throw new Error("Google AI rechazó la clave API.");
-    }
-    if (/PERMISSION_DENIED|permission denied/i.test(detail)) {
-      throw new Error("Google AI rechazó los permisos de la clave API.");
-    }
-    throw new Error(`Google AI respondió ${response.status}.`);
-  }
-  const body = await response.json();
-  return parseResponse(
-    body.candidates?.[0]?.content?.parts?.map((part: { text?: string }) =>
-      part.text ?? ""
-    ).join("") ?? "",
-  );
-}
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
@@ -323,9 +247,9 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const prompt = systemPrompt();
+    const prompt = WEB_PROMPT;
     const messages = normalizeMessages(input.messages);
-    const result = await askGoogleAi(prompt, messages);
+    const result = parseResponse(JSON.stringify(await askOpenAI(prompt, messages)));
     const ticket =
       result.readyForDiagnosis && validTicketRequest(input.ticketRequest)
         ? await createTicket(input.sessionId, input.ticketRequest, result)
