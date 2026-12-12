@@ -20,6 +20,14 @@
 ## Mejoras de producto
 
 - [ ] Recopilar retroalimentación de los talleres y ajustar las preguntas del ticket con base en los resultados.
+- [x] Incorporar un resumen orientativo para el taller al crear una solicitud, con opción para incluir los mensajes del chat y conservando los datos originales.
+- [ ] Validar en un ticket completo la visualización y fidelidad del resumen, y que la solicitud pueda crearse si la IA falla.
+- [ ] Adaptar las preguntas al síntoma y evaluar la clasificación de fallas por especialidad con retroalimentación de talleres.
+- [ ] Evaluar una comparación clara de ofertas que explique precio, tiempo y datos faltantes sin elegir por el cliente.
+- [ ] Ayudar al taller a redactar cotizaciones y explicar diagnósticos en lenguaje sencillo, con revisión y confirmación del taller.
+- [ ] Evaluar análisis de fotos y audio, con validación de límites y privacidad antes de integrarlo.
+- [ ] Evaluar recomendaciones o recordatorios de mantenimiento, definiendo consentimiento y canal de contacto.
+- [ ] Evaluar análisis agregado de solicitudes, abandonos y tiempos de respuesta con protección de datos.
 - [x] Permitir que el taller adjunte fotos del diagnóstico o de la cotización al cliente.
 - [x] Mostrar al cliente el prediagnóstico y el estado de su solicitud en un historial.
 - [x] Medir conversión: solicitud → oferta → aceptación → servicio concluido → suscripción.
