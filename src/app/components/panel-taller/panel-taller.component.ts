@@ -49,6 +49,8 @@ interface BorradorOferta { precio: number | null; minutos: number | null; mensaj
               <dl class="mt-5 space-y-4 text-sm"><div><dt class="text-xs font-bold tracking-wide text-slate-500">UBICACIÓN</dt><dd class="mt-1 text-slate-200">{{ ticket.ubicacion_auto }}</dd></div><div><dt class="text-xs font-bold tracking-wide text-slate-500">SOLICITUD Y RESUMEN</dt><dd class="mt-1 whitespace-pre-line leading-6 text-slate-300">{{ ticket.descripcion_falla }}</dd></div></dl>
               <div class="mt-5 grid grid-cols-2 gap-3"><label class="text-xs text-slate-400">Precio estimado (MXN)<input class="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100" type="number" min="0" [value]="borradorOferta(ticket.id_ticket).precio ?? ''" (input)="actualizarBorrador(ticket.id_ticket, 'precio', $any($event.target).value)" /></label><label class="text-xs text-slate-400">Llegada (min)<input class="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100" type="number" min="1" [value]="borradorOferta(ticket.id_ticket).minutos ?? ''" (input)="actualizarBorrador(ticket.id_ticket, 'minutos', $any($event.target).value)" /></label></div>
               <label class="mt-3 block text-xs text-slate-400">Mensaje opcional<textarea class="mt-1 min-h-16 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100" maxlength="500" [value]="borradorOferta(ticket.id_ticket).mensaje" (input)="actualizarBorrador(ticket.id_ticket, 'mensaje', $any($event.target).value)"></textarea></label>
+              <button type="button" class="mt-3 w-full rounded-lg border border-cyan-400/50 px-3 py-2 text-sm text-cyan-200 disabled:opacity-50" [disabled]="redactandoOferta() === ticket.id_ticket" (click)="prepararBorrador(ticket.id_ticket)">{{ redactandoOferta() === ticket.id_ticket ? 'Preparando…' : 'Mejorar mensaje con IA' }}</button>
+              <p class="mt-2 text-xs text-slate-400">Escribe primero los detalles de tu oferta. Revisa el borrador antes de enviarlo.</p>
               <button type="button" class="mt-4 w-full rounded-xl bg-orange-500 px-4 py-3 font-bold text-slate-950 transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50" [disabled]="enviandoOferta() === ticket.id_ticket" (click)="enviarOferta(ticket)">{{ enviandoOferta() === ticket.id_ticket ? 'Enviando oferta…' : 'Enviar oferta' }}</button>
             </article>
           }
@@ -57,7 +59,7 @@ interface BorradorOferta { precio: number | null; minutos: number | null; mensaj
         <div class="mt-10"><p class="text-xs font-bold tracking-[.2em] text-orange-400">SERVICIOS ASIGNADOS</p><h2 class="mt-2 text-xl font-bold">En atención</h2>
           @if (!asignados().length) { <p class="mt-4 text-sm text-slate-400">No tienes servicios asignados.</p> }
           @else { <div class="mt-4 grid gap-4 md:grid-cols-2">@for (ticket of asignados(); track ticket.id_ticket) {
-            <article class="rounded-2xl border border-slate-700 bg-slate-800 p-5"><div class="flex items-start justify-between gap-3"><div><p class="text-sm font-bold">{{ ticket.cliente?.nombre_completo ?? 'Cliente' }}</p><p class="mt-1 text-xs text-slate-400">{{ ticket.ubicacion_auto }}</p></div><span class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-400">Asignado</span></div><p class="mt-4 whitespace-pre-line text-sm leading-6 text-slate-300">{{ ticket.descripcion_falla }}</p>@if (evidenciaTicket(ticket.id_ticket).length) { <div class="mt-4 grid grid-cols-2 gap-2">@for (archivo of evidenciaTicket(ticket.id_ticket); track archivo.id_adjunto) { @if (archivo.media_type.startsWith('image/')) { <a [href]="archivo.url" target="_blank" rel="noopener noreferrer"><img class="h-24 w-full rounded object-cover" [src]="archivo.url" alt="Evidencia del servicio" /></a> } @else { <audio class="w-full" controls [src]="archivo.url"></audio> } }</div> }<label class="mt-4 block cursor-pointer rounded-xl border border-cyan-400/50 px-4 py-3 text-center text-sm font-bold text-cyan-200 hover:bg-cyan-500/10"><input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="adjuntarDiagnostico(ticket, $event)" [disabled]="subiendoDiagnostico() === ticket.id_ticket" />{{ subiendoDiagnostico() === ticket.id_ticket ? 'Adjuntando fotos…' : 'Adjuntar fotos de diagnóstico o cotización' }}</label><a class="mt-4 inline-block text-sm text-orange-400 hover:text-orange-300" [href]="whatsappCliente(ticket)" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a><button type="button" class="mt-4 w-full rounded-xl border border-emerald-400/50 px-4 py-3 font-bold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50" [disabled]="concluyendo() === ticket.id_ticket" (click)="concluir(ticket)">{{ concluyendo() === ticket.id_ticket ? 'Concluyendo…' : 'Marcar como concluido' }}</button></article>
+            <article class="rounded-2xl border border-slate-700 bg-slate-800 p-5"><div class="flex items-start justify-between gap-3"><div><p class="text-sm font-bold">{{ ticket.cliente?.nombre_completo ?? 'Cliente' }}</p><p class="mt-1 text-xs text-slate-400">{{ ticket.ubicacion_auto }}</p></div><span class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-400">Asignado</span></div><p class="mt-4 whitespace-pre-line text-sm leading-6 text-slate-300">{{ ticket.descripcion_falla }}</p>@if (evidenciaTicket(ticket.id_ticket).length) { <div class="mt-4 grid grid-cols-2 gap-2">@for (archivo of evidenciaTicket(ticket.id_ticket); track archivo.id_adjunto) { @if (archivo.media_type.startsWith('image/')) { <a [href]="archivo.url" target="_blank" rel="noopener noreferrer"><img class="h-24 w-full rounded object-cover" [src]="archivo.url" alt="Evidencia del servicio" /></a> } @else { <audio class="w-full" controls [src]="archivo.url"></audio> } }</div> }<label class="mt-4 block cursor-pointer rounded-xl border border-cyan-400/50 px-4 py-3 text-center text-sm font-bold text-cyan-200 hover:bg-cyan-500/10"><input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="adjuntarDiagnostico(ticket, $event)" [disabled]="subiendoDiagnostico() === ticket.id_ticket" />{{ subiendoDiagnostico() === ticket.id_ticket ? 'Adjuntando fotos…' : 'Adjuntar fotos de diagnóstico o cotización' }}</label><details class="mt-4 rounded-xl border border-slate-600 p-3"><summary class="cursor-pointer text-sm font-semibold text-cyan-200">Explicar diagnóstico al cliente</summary><p class="mt-2 text-xs text-slate-400">Escribe el diagnóstico confirmado por el taller. Revisa y corrige la explicación antes de compartirla.</p><textarea class="mt-2 w-full rounded-lg bg-slate-900 p-2 text-sm" maxlength="1000" [value]="textoDiagnostico(ticket.id_ticket)" (input)="actualizarTextoDiagnostico(ticket.id_ticket, $any($event.target).value)" placeholder="Diagnóstico del taller…"></textarea><button type="button" class="mt-2 rounded-lg border border-cyan-400/50 px-3 py-2 text-sm text-cyan-200 disabled:opacity-50" [disabled]="explicandoDiagnostico() === ticket.id_ticket || !textoDiagnostico(ticket.id_ticket).trim()" (click)="explicarDiagnostico(ticket.id_ticket)">{{ explicandoDiagnostico() === ticket.id_ticket ? 'Preparando…' : 'Preparar explicación' }}</button>@if (explicaciones()[ticket.id_ticket]) { <label class="mt-3 block text-xs text-slate-400">Explicación editable<textarea class="mt-1 w-full rounded-lg bg-slate-900 p-2 text-sm text-slate-200" maxlength="1000" [value]="explicaciones()[ticket.id_ticket]" (input)="actualizarExplicacion(ticket.id_ticket, $any($event.target).value)"></textarea></label> }</details><a class="mt-4 inline-block text-sm text-orange-400 hover:text-orange-300" [href]="whatsappCliente(ticket)" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a><button type="button" class="mt-4 w-full rounded-xl border border-emerald-400/50 px-4 py-3 font-bold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50" [disabled]="concluyendo() === ticket.id_ticket" (click)="concluir(ticket)">{{ concluyendo() === ticket.id_ticket ? 'Concluyendo…' : 'Marcar como concluido' }}</button></article>
           }</div> }
         </div>
       </section>
@@ -77,6 +79,10 @@ export class PanelTallerComponent {
   readonly asignados = signal<TicketConCliente[]>([]);
   readonly cargando = signal(true);
   readonly enviandoOferta = signal<number | null>(null);
+  readonly redactandoOferta = signal<number | null>(null);
+  readonly explicandoDiagnostico = signal<number | null>(null);
+  readonly diagnosticos = signal<Record<number, string>>({});
+  readonly explicaciones = signal<Record<number, string>>({});
   readonly concluyendo = signal<number | null>(null);
   readonly actualizandoUbicacion = signal(false);
   readonly actualizandoRadio = signal(false);
@@ -116,6 +122,41 @@ export class PanelTallerComponent {
       ...borradores,
       [idTicket]: { ...actual, [campo]: campo === 'mensaje' ? valor : (Number.isFinite(numero) && valor !== '' ? numero : null) },
     }));
+  }
+
+  textoDiagnostico(id: number): string { return this.diagnosticos()[id] ?? ''; }
+  actualizarTextoDiagnostico(id: number, value: string): void { this.diagnosticos.update(items => ({ ...items, [id]: value })); }
+  actualizarExplicacion(id: number, value: string): void { this.explicaciones.update(items => ({ ...items, [id]: value })); }
+  async explicarDiagnostico(id: number): Promise<void> {
+    const texto = this.textoDiagnostico(id).trim();
+    if (!texto || this.explicandoDiagnostico() !== null) return;
+    const previa = this.explicaciones()[id];
+    this.explicandoDiagnostico.set(id);
+    this.error.set(null);
+    try {
+      const explicacion = await this.supabase.explicarDiagnostico(texto);
+      if (this.textoDiagnostico(id).trim() === texto && this.explicaciones()[id] === previa) this.actualizarExplicacion(id, explicacion);
+      else this.error.set('Los datos cambiaron mientras se preparaba la explicación. Se conservaron tus cambios.');
+    } catch { this.error.set('No fue posible preparar la explicación. Intenta de nuevo.'); }
+    finally { this.explicandoDiagnostico.set(null); }
+  }
+
+  async prepararBorrador(idTicket: number): Promise<void> {
+    const oferta = this.borradorOferta(idTicket);
+    if (!oferta.mensaje.trim() || oferta.precio === null || oferta.precio < 0 || oferta.minutos === null || oferta.minutos < 1) {
+      this.error.set('Escribe los detalles, el precio y el tiempo de llegada antes de generar el borrador.');
+      return;
+    }
+    this.redactandoOferta.set(idTicket);
+    this.error.set(null);
+    try {
+      const texto = await this.supabase.redactarOferta(oferta.mensaje, oferta.precio, oferta.minutos);
+      // No reemplazar cambios hechos por el taller durante la consulta.
+      const actual = this.borradorOferta(idTicket);
+      if (actual.mensaje === oferta.mensaje && actual.precio === oferta.precio && actual.minutos === oferta.minutos) this.actualizarBorrador(idTicket, 'mensaje', texto);
+      else this.error.set('El mensaje cambió mientras se preparaba el borrador. Se conservaron tus cambios.');
+    } catch { this.error.set('No fue posible preparar el borrador. Puedes escribirlo manualmente.'); }
+    finally { this.redactandoOferta.set(null); }
   }
 
   async enviarOferta(ticket: TicketConCliente): Promise<void> {

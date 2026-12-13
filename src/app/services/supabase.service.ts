@@ -110,6 +110,24 @@ export class SupabaseService {
     return data;
   }
 
+  async explicarDiagnostico(details: string): Promise<string> {
+    await this.asegurarSesion();
+    const { data, error } = await this.client.functions.invoke<{ draft: string }>('mecanikall-ai', {
+      body: { action: 'explainDiagnosis', details },
+    });
+    if (error || !data?.draft) throw error ?? new Error('No fue posible preparar la explicación.');
+    return data.draft;
+  }
+
+  async redactarOferta(details: string, price: number, minutes: number): Promise<string> {
+    await this.asegurarSesion();
+    const { data, error } = await this.client.functions.invoke<{ draft: string }>('mecanikall-ai', {
+      body: { action: 'draftOffer', details, price, minutes },
+    });
+    if (error || !data?.draft) throw error ?? new Error('No fue posible preparar el borrador.');
+    return data.draft;
+  }
+
   /**
    * Encuentra talleres activos dentro del radio indicado, usando PostGIS en Supabase.
    * La latitud y longitud deben provenir, por ejemplo, de `navigator.geolocation`.
