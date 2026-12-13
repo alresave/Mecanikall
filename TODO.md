@@ -21,14 +21,14 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 ## Mejoras de producto
 
-- [ ] **P0** Completar y publicar la corrección del tiempo de llegada en los borradores de oferta; la prueba de producción confundió la llegada del taller al cliente con la del cliente al taller.
+- [x] Corregir y publicar el tiempo de llegada del taller al cliente en los borradores de oferta; pasó una prueba del servicio en producción y se agregaron dos pruebas unitarias.
 - [ ] **P1** Validar en la interfaz las ofertas comparadas y los borradores editables de oferta y explicación; comprobar que el taller los revise y comparta de forma manual.
 - [x] Implementar y desplegar la comparación de ofertas y los borradores editables para el taller el 2026-12-13.
 
 - [ ] **P3** Recopilar retroalimentación de los talleres y ajustar las preguntas del ticket con base en los resultados.
 - [x] Incorporar un resumen orientativo para el taller al crear una solicitud, con opción para incluir los mensajes del chat y conservando los datos originales.
 - [ ] **P1** Validar en un ticket completo la visualización y fidelidad del resumen, y que la solicitud pueda crearse si la IA falla.
-- [ ] **P2** Adaptar las preguntas al síntoma y evaluar la clasificación de fallas por especialidad con retroalimentación de talleres.
+- [ ] **P2** Evaluar las preguntas adaptadas al síntoma y la clasificación orientativa de fallas por especialidad con retroalimentación de talleres.
 - [ ] **P2** Recoger comentarios sobre la comparación de ofertas y confirmar que la información faltante sea clara sin elegir por el cliente.
 - [ ] **P2** Recoger comentarios de talleres sobre la utilidad y precisión de los borradores de oferta y las explicaciones de diagnóstico.
 - [ ] **P3** Evaluar análisis de fotos y audio, con validación de límites y privacidad antes de integrarlo.
