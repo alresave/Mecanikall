@@ -14,6 +14,7 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 ## Calidad y seguridad
 
 - [ ] **P1** Agregar pruebas del chat web y sus errores, continuidad y reinicio; ampliar los casos del asistente para preguntas y señales de peligro en Mecanikall-AI.
+  - Avance 2026-12-14: pruebas unitarias del chat web para continuidad, error y reintento, carga y reinicio. Quedan pendientes los casos del asistente en Mecanikall-AI y la validación visual.
 - [ ] **P1** Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
 - [ ] **P2** Ejecutar periódicamente `npm audit` y revisar sus hallazgos; la última revisión registrada fue el 2026-08-03.
 - [x] CI de GitHub Actions con pruebas unitarias y build de producción.

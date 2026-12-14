@@ -16,8 +16,8 @@ if (self.FIREBASE_CONFIG) {
   });
 
   // API compat: permite usar Firebase sin compilar este worker por separado.
-  importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js');
-  importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js');
+  importScripts('https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js');
+  importScripts('https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js');
 
   firebase.initializeApp(self.FIREBASE_CONFIG);
   const messaging = firebase.messaging();
