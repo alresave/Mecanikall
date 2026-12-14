@@ -6,6 +6,8 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 - [ ] **P1** Probar visualmente el chat web en producción: inicio, varios turnos, reinicio, carga y error. La sesión anónima y dos respuestas del servicio ya se probaron; no sustituye la prueba de interfaz.
 - [ ] **P1** Identificar o preparar un entorno aislado con usuarios de cliente y taller antes de probar el flujo completo de tickets y adjuntos. Si se usa producción, evitar generar solicitudes u ofertas reales sin coordinación.
+- [ ] **P1** Validar con una cuenta de taller y un ticket asignado los nuevos borradores de avance de reparación y explicación de cotización: generación, edición, errores y apertura del mensaje correcto en WhatsApp. Confirmar que no se envía automáticamente ni se sobrescriben ediciones durante la generación.
+- [ ] **P1** Comprobar con datos de prueba que las explicaciones de cotización no inventen importes o condiciones y señalen cuando faltan garantía o vigencia; comprobar que el avance refleje fielmente las notas del taller.
 - [ ] **P2** Crear desde un teléfono un ticket de prueba con respuestas detalladas, una foto y un audio.
 - [ ] **P2** Confirmar que el taller asignado puede ver la foto y reproducir el audio.
 - [ ] **P1** Confirmar que un cliente o taller no relacionado no puede abrir los adjuntos.
@@ -13,15 +15,21 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 ## Calidad y seguridad
 
-- [ ] **P1** Agregar pruebas del chat web y sus errores, continuidad y reinicio; ampliar los casos del asistente para preguntas y señales de peligro en Mecanikall-AI.
-  - Avance 2026-12-14: pruebas unitarias del chat web para continuidad, error y reintento, carga y reinicio. Quedan pendientes los casos del asistente en Mecanikall-AI y la validación visual.
+- [x] Agregar pruebas unitarias del chat web para continuidad, error y reintento, carga y reinicio.
+- [ ] **P1** Ampliar en Mecanikall-AI los casos del asistente para preguntas y señales de peligro.
+- [ ] **P1** Agregar pruebas de la función de Supabase para los nuevos borradores: entradas inválidas, errores del proveedor y respuestas vacías o demasiado largas.
 - [ ] **P1** Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
+- [ ] **P1** Revisar la autorización y los límites de uso de las acciones de generación de borradores para talleres en `mecanikall-ai`.
 - [ ] **P2** Ejecutar periódicamente `npm audit` y revisar sus hallazgos; la última revisión registrada fue el 2026-08-03.
 - [x] CI de GitHub Actions con pruebas unitarias y build de producción.
 - [x] Pruebas del flujo básico de solicitud y aceptación de oferta, ubicación denegada, error de IA y carga fallida de adjuntos.
 
 ## Mejoras de producto
 
+- [x] Implementar y desplegar borradores editables de avance de reparación y explicación de cotización para compartir manualmente por WhatsApp; los borradores no se guardan en el historial de la app.
+- [ ] **P2** Recoger comentarios de talleres y clientes sobre la claridad y utilidad de los nuevos borradores de avance y cotización.
+- [ ] **P2** Evaluar si los talleres necesitan guardar el historial de avances y cotizaciones en la app, definiendo acceso, retención y eliminación antes de implementarlo.
+- [x] Reducir el paquete inicial mediante carga diferida de Supabase: build de 274,47 kB, dentro del presupuesto de 500 kB.
 - [x] Corregir y publicar el tiempo de llegada del taller al cliente en los borradores de oferta; pasó una prueba del servicio en producción y se agregaron dos pruebas unitarias.
 - [ ] **P1** Validar en la interfaz las ofertas comparadas y los borradores editables de oferta y explicación; comprobar que el taller los revise y comparta de forma manual.
 - [x] Implementar y desplegar la comparación de ofertas y los borradores editables para el taller el 2026-12-13.
@@ -41,6 +49,7 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 ## Estado de publicación y configuración
 
+- [x] Integrar en `main` y desplegar en Vercel la reducción del paquete inicial y los nuevos borradores; desplegar `mecanikall-ai` en Supabase el 2026-12-14. La validación funcional con cuenta de taller sigue pendiente.
 - [x] Aplicar en Supabase la migración `20260829120000_reporte_conversion.sql` para el reporte de conversión, según el registro previo.
 - [x] Publicar el chat web en Vercel y desplegar `mecanikall-ai` en Supabase el 2026-12-12; se validó el servicio de IA con dos turnos.
 - [x] Enviar a GitHub el commit `fff85bd` y desplegar la versión que lo contenía el 2026-08-29.
