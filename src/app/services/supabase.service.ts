@@ -119,6 +119,15 @@ export class SupabaseService {
     return data.draft;
   }
 
+  async redactarMensajeTaller(action: 'draftProgress' | 'explainQuote', details: string): Promise<string> {
+    await this.asegurarSesion();
+    const { data, error } = await this.client.functions.invoke<{ draft: string }>('mecanikall-ai', {
+      body: { action, details },
+    });
+    if (error || !data?.draft) throw error ?? new Error('No fue posible preparar el borrador.');
+    return data.draft;
+  }
+
   async redactarOferta(details: string, price: number, minutes: number): Promise<string> {
     await this.asegurarSesion();
     const { data, error } = await this.client.functions.invoke<{ draft: string }>('mecanikall-ai', {

@@ -7,9 +7,9 @@ import { PanelTallerComponent } from './panel-taller.component';
 
 describe('Borrador de oferta', () => {
   let component: PanelTallerComponent;
-  let service: { obtenerTallerActual: ReturnType<typeof vi.fn>; cancelarSuscripcion: ReturnType<typeof vi.fn>; redactarOferta: ReturnType<typeof vi.fn>; explicarDiagnostico: ReturnType<typeof vi.fn>; enviarOferta: ReturnType<typeof vi.fn> };
+  let service: { obtenerTallerActual: ReturnType<typeof vi.fn>; cancelarSuscripcion: ReturnType<typeof vi.fn>; redactarOferta: ReturnType<typeof vi.fn>; explicarDiagnostico: ReturnType<typeof vi.fn>; redactarMensajeTaller: ReturnType<typeof vi.fn>; enviarOferta: ReturnType<typeof vi.fn> };
   beforeEach(() => {
-    service = { obtenerTallerActual: vi.fn().mockRejectedValue(new Error('sin sesión')), cancelarSuscripcion: vi.fn(), redactarOferta: vi.fn().mockResolvedValue('Revisión sujeta a inspección.'), explicarDiagnostico: vi.fn().mockResolvedValue('Las balatas presentan desgaste.'), enviarOferta: vi.fn() };
+    service = { obtenerTallerActual: vi.fn().mockRejectedValue(new Error('sin sesión')), cancelarSuscripcion: vi.fn(), redactarOferta: vi.fn().mockResolvedValue('Revisión sujeta a inspección.'), explicarDiagnostico: vi.fn().mockResolvedValue('Las balatas presentan desgaste.'), redactarMensajeTaller: vi.fn().mockResolvedValue('Mensaje para revisar'), enviarOferta: vi.fn() };
     TestBed.configureTestingModule({ imports: [PanelTallerComponent], providers: [provideRouter([]), { provide: SupabaseService, useValue: service }, { provide: NotificationService, useValue: {} }] });
     component = TestBed.createComponent(PanelTallerComponent).componentInstance;
   });
@@ -44,5 +44,23 @@ describe('Borrador de oferta', () => {
     resolve('Borrador generado');
     await pending;
     expect(component.borradorOferta(1).mensaje).toBe('Mensaje editado');
+  });
+  it.each(['draftProgress', 'explainQuote'] as const)('prepara %s sin compartirlo automáticamente', async (tipo) => {
+    component.actualizarNotaMensaje(component.claveMensaje(1, tipo), 'Datos del taller');
+    await component.prepararMensajeTaller(1, tipo);
+    expect(service.redactarMensajeTaller).toHaveBeenCalledWith(tipo, 'Datos del taller');
+    expect(component.mensajesTaller()[component.claveMensaje(1, tipo)]).toBe('Mensaje para revisar');
+    expect(service.enviarOferta).not.toHaveBeenCalled();
+  });
+  it('conserva las ediciones hechas durante la generación del mensaje', async () => {
+    let resolve!: (value: string) => void;
+    service.redactarMensajeTaller.mockReturnValue(new Promise<string>(r => { resolve = r; }));
+    const clave = component.claveMensaje(1, 'draftProgress');
+    component.actualizarNotaMensaje(clave, 'Revisión terminada');
+    const pending = component.prepararMensajeTaller(1, 'draftProgress');
+    component.actualizarMensajeTaller(clave, 'Edición manual');
+    resolve('Texto anterior');
+    await pending;
+    expect(component.mensajesTaller()[clave]).toBe('Edición manual');
   });
 });
