@@ -20,6 +20,7 @@ describe('SolicitudTicketComponent', () => {
       generarPrediagnostico: vi.fn().mockResolvedValue({
         readyForDiagnosis: true,
         reply: 'Prediagnóstico listo.',
+        workshopSummary: 'Nissan Versa: vibra al frenar; requiere revisión.',
         diagnostic: { urgency: 'medium', possibleCauses: ['Balatas'], estimatedCostMxn: '$1,000', nextStep: 'Revisión' },
       }),
       obtenerOfertasParaCliente: vi.fn().mockResolvedValue([]),
@@ -62,6 +63,25 @@ describe('SolicitudTicketComponent', () => {
     expect(component.idTicket()).toBe(31);
     expect(component.vista()).toBe('buscando');
     expect(service['suscribirATicket']).toHaveBeenCalledWith(31, expect.any(Function), expect.any(Function));
+  });
+
+  it('comparte el resumen y solo incluye el chat con autorización', async () => {
+    establecerUbicacionExitosa();
+    completarFormulario(component);
+    component.chatWeb.set([{ role: 'user', content: 'La vibración comenzó ayer.' }]);
+    component.incluirChatEnSolicitud.set(true);
+    await component.enviar();
+    expect(service['generarPrediagnostico']).toHaveBeenCalledWith(expect.objectContaining({ conversacionCliente: 'La vibración comenzó ayer.' }));
+    expect(service['solicitarAyuda']).toHaveBeenCalledWith(expect.objectContaining({ descripcion_falla: expect.stringContaining('Nissan Versa: vibra al frenar') }));
+    expect(service['solicitarAyuda']).toHaveBeenCalledWith(expect.objectContaining({ descripcion_falla: expect.stringContaining('DATOS ORIGINALES DE LA SOLICITUD') }));
+  });
+
+  it('no comparte la conversación si no se autoriza', async () => {
+    establecerUbicacionExitosa();
+    completarFormulario(component);
+    component.chatWeb.set([{ role: 'user', content: 'Mensaje privado.' }]);
+    await component.enviar();
+    expect(service['generarPrediagnostico']).toHaveBeenCalledWith(expect.objectContaining({ conversacionCliente: undefined }));
   });
 
   it('asigna el taller y habilita el contacto al aceptar una oferta', async () => {
@@ -125,6 +145,60 @@ describe('SolicitudTicketComponent', () => {
       { role: 'user', content: 'También se enciende el testigo de frenos.' },
     ]);
     expect(component.conversacionIa().at(-1)?.content).toContain('No lo conduzcas');
+  });
+
+  it('mantiene el historial y la sesión entre turnos del chat web', async () => {
+    component.textoChatWeb.set('  El auto vibra  ');
+    await component.enviarChatWeb();
+    const [sesion, primerTurno] = service['continuarDiagnostico'].mock.calls[0];
+    expect(primerTurno).toEqual([{ role: 'user', content: 'El auto vibra' }]);
+    expect(component.textoChatWeb()).toBe('');
+
+    component.textoChatWeb.set('Al frenar');
+    await component.enviarChatWeb();
+    expect(service['continuarDiagnostico']).toHaveBeenLastCalledWith(sesion, [
+      { role: 'user', content: 'El auto vibra' },
+      { role: 'assistant', content: 'No lo conduzcas hasta revisarlo.' },
+      { role: 'user', content: 'Al frenar' },
+    ]);
+    expect(component.chatWeb()).toHaveLength(4);
+  });
+
+  it('conserva el mensaje ante un error y permite reintentarlo', async () => {
+    service['continuarDiagnostico'].mockRejectedValueOnce(new Error('Servicio no disponible'));
+    component.textoChatWeb.set('Se encendió una luz');
+    await component.enviarChatWeb();
+    expect(component.errorChat()).toContain('Intenta de nuevo');
+    expect(component.textoChatWeb()).toBe('Se encendió una luz');
+    expect(component.chatWeb()).toEqual([]);
+    expect(component.enviandoChat()).toBe(false);
+
+    await component.enviarChatWeb();
+    expect(component.errorChat()).toBeNull();
+    expect(component.chatWeb()).toHaveLength(2);
+  });
+
+  it('bloquea envíos y reinicio durante la carga y comienza una sesión nueva al reiniciar', async () => {
+    let resolver!: (respuesta: { reply: string }) => void;
+    service['continuarDiagnostico'].mockReturnValueOnce(new Promise((resolve) => { resolver = resolve; }));
+    component.textoChatWeb.set('Primer mensaje');
+    const pendiente = component.enviarChatWeb();
+    const sesionAnterior = service['continuarDiagnostico'].mock.calls[0][0];
+    expect(component.enviandoChat()).toBe(true);
+    await component.enviarChatWeb();
+    component.reiniciarChatWeb();
+    expect(service['continuarDiagnostico']).toHaveBeenCalledTimes(1);
+    resolver({ reply: 'Primera respuesta' });
+    await pendiente;
+
+    component.incluirChatEnSolicitud.set(true);
+    component.reiniciarChatWeb();
+    expect(component.chatWeb()).toEqual([]);
+    expect(component.incluirChatEnSolicitud()).toBe(false);
+    component.textoChatWeb.set('Nueva conversación');
+    await component.enviarChatWeb();
+    expect(service['continuarDiagnostico'].mock.calls[1][0]).not.toBe(sesionAnterior);
+    expect(service['continuarDiagnostico'].mock.calls[1][1]).toEqual([{ role: 'user', content: 'Nueva conversación' }]);
   });
 });
 

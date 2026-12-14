@@ -1,0 +1,48 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SupabaseService } from '../../services/supabase.service';
+import { NotificationService } from '../../services/notification.service';
+import { PanelTallerComponent } from './panel-taller.component';
+
+describe('Borrador de oferta', () => {
+  let component: PanelTallerComponent;
+  let service: { obtenerTallerActual: ReturnType<typeof vi.fn>; cancelarSuscripcion: ReturnType<typeof vi.fn>; redactarOferta: ReturnType<typeof vi.fn>; explicarDiagnostico: ReturnType<typeof vi.fn>; enviarOferta: ReturnType<typeof vi.fn> };
+  beforeEach(() => {
+    service = { obtenerTallerActual: vi.fn().mockRejectedValue(new Error('sin sesión')), cancelarSuscripcion: vi.fn(), redactarOferta: vi.fn().mockResolvedValue('Revisión sujeta a inspección.'), explicarDiagnostico: vi.fn().mockResolvedValue('Las balatas presentan desgaste.'), enviarOferta: vi.fn() };
+    TestBed.configureTestingModule({ imports: [PanelTallerComponent], providers: [provideRouter([]), { provide: SupabaseService, useValue: service }, { provide: NotificationService, useValue: {} }] });
+    component = TestBed.createComponent(PanelTallerComponent).componentInstance;
+  });
+  it('requiere datos antes de solicitar un borrador', async () => {
+    await component.prepararBorrador(1);
+    expect(service.redactarOferta).not.toHaveBeenCalled();
+  });
+  it('prepara un mensaje editable sin enviar la oferta', async () => {
+    component.actualizarBorrador(1, 'mensaje', 'Revisión de frenos');
+    component.actualizarBorrador(1, 'precio', '1200');
+    component.actualizarBorrador(1, 'minutos', '30');
+    await component.prepararBorrador(1);
+    expect(service.redactarOferta).toHaveBeenCalledWith('Revisión de frenos', 1200, 30);
+    expect(component.borradorOferta(1).mensaje).toBe('Revisión sujeta a inspección.');
+    expect(service.enviarOferta).not.toHaveBeenCalled();
+  });
+  it('prepara una explicación revisable del diagnóstico escrito por el taller', async () => {
+    component.actualizarTextoDiagnostico(1, 'Balatas desgastadas');
+    await component.explicarDiagnostico(1);
+    expect(service.explicarDiagnostico).toHaveBeenCalledWith('Balatas desgastadas');
+    expect(component.explicaciones()[1]).toBe('Las balatas presentan desgaste.');
+    expect(service.enviarOferta).not.toHaveBeenCalled();
+  });
+  it('no sobrescribe lo que el taller editó durante la consulta', async () => {
+    let resolve!: (value: string) => void;
+    service.redactarOferta.mockReturnValue(new Promise<string>(r => { resolve = r; }));
+    component.actualizarBorrador(1, 'mensaje', 'Revisión');
+    component.actualizarBorrador(1, 'precio', '100');
+    component.actualizarBorrador(1, 'minutos', '10');
+    const pending = component.prepararBorrador(1);
+    component.actualizarBorrador(1, 'mensaje', 'Mensaje editado');
+    resolve('Borrador generado');
+    await pending;
+    expect(component.borradorOferta(1).mensaje).toBe('Mensaje editado');
+  });
+});

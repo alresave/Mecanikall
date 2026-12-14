@@ -61,6 +61,23 @@ const MARCAS_VEHICULOS: MarcaVehiculo[] = [
         }
 
         @if (vista() === 'formulario') {
+          <section class="mb-6 rounded-3xl border border-cyan-400/30 bg-slate-800 p-5" aria-labelledby="titulo-chat">
+            <p class="text-xs font-bold tracking-[.16em] text-cyan-300">ASESOR MECANIKALL AI</p>
+            <h2 id="titulo-chat" class="mt-2 text-xl font-bold">Cuéntanos qué le pasa a tu auto</h2>
+            <p class="mt-2 text-sm text-slate-400">Conversación orientativa. El diagnóstico requiere una revisión profesional.</p>
+            <div class="mt-4 max-h-96 space-y-3 overflow-y-auto" role="log" aria-live="polite" aria-label="Conversación con el asesor">
+              @if (!chatWeb().length) { <p class="rounded-xl bg-slate-900 px-3 py-2 text-sm text-slate-200">Hola, ¿qué le ocurre a tu vehículo?</p> }
+              @for (mensaje of chatWeb(); track $index) { <p class="whitespace-pre-line rounded-xl px-3 py-2 text-sm" [class]="mensaje.role === 'user' ? 'ml-8 bg-slate-700 text-slate-100' : 'mr-3 bg-cyan-950/50 text-slate-200'">{{ mensaje.content }}</p> }
+            </div>
+            @if (errorChat()) { <p role="alert" class="mt-3 text-sm text-red-300">{{ errorChat() }}</p> }
+            @if (chatWeb().length >= 30) { <p class="mt-3 text-sm text-amber-200">Esta conversación alcanzó su límite. Inicia una nueva para continuar.</p> }
+            <form class="mt-4 flex gap-2" (ngSubmit)="enviarChatWeb()">
+              <label class="sr-only" for="mensaje-chat-web">Tu mensaje</label>
+              <input id="mensaje-chat-web" class="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm" [value]="textoChatWeb()" (input)="textoChatWeb.set($any($event.target).value)" [disabled]="enviandoChat() || chatWeb().length >= 30" maxlength="2000" placeholder="Escribe tu mensaje…" />
+              <button type="submit" class="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-50" [disabled]="enviandoChat() || !textoChatWeb().trim() || chatWeb().length >= 30">{{ enviandoChat() ? 'Enviando…' : 'Enviar' }}</button>
+            </form>
+            @if (chatWeb().length) { <button type="button" class="mt-3 text-sm text-slate-400 underline" [disabled]="enviandoChat()" (click)="reiniciarChatWeb()">Iniciar otra conversación</button> }
+          </section>
           <div class="rounded-3xl border border-slate-700/70 bg-slate-800 p-5 shadow-2xl shadow-black/30">
             <p class="text-sm font-medium text-orange-400">REPORTA TU FALLA</p>
             <h1 class="mt-2 text-2xl font-bold tracking-tight">Te conectamos con ayuda cerca de ti.</h1>
@@ -125,13 +142,14 @@ const MARCAS_VEHICULOS: MarcaVehiculo[] = [
                 <input class="mt-2 w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 outline-none transition placeholder:text-slate-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20" formControlName="motor_transmision" placeholder="Ej. 1.6 automático" />
               </label>
               <fieldset class="block text-sm font-medium"><legend>¿El auto puede circular con seguridad?</legend><div class="mt-2 grid grid-cols-2 gap-3"><label class="rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-center"><input class="mr-2" type="radio" formControlName="puede_circular" value="yes" />Sí</label><label class="rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-center"><input class="mr-2" type="radio" formControlName="puede_circular" value="no" />No</label></div>@if (campoInvalido('puede_circular')) { <span class="mt-1 block text-xs text-red-300">Selecciona una opción.</span> }</fieldset>
+              @if (chatWeb().length) { <label class="flex items-start gap-3 text-sm text-slate-300"><input class="mt-1" type="checkbox" [checked]="incluirChatEnSolicitud()" (change)="incluirChatEnSolicitud.set($any($event.target).checked)" /> <span>Incluir mis mensajes del chat para preparar el resumen que recibirán los talleres.</span></label> }
               <button class="w-full rounded-xl bg-orange-500 px-4 py-3.5 font-bold text-slate-950 transition hover:bg-orange-400 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50" type="submit" [disabled]="formulario.invalid">Obtener diagnóstico y solicitar ayuda</button>
             </form>
           </div>
         } @else if (vista() === 'enviando') {
           <div class="py-24 text-center"><div class="mx-auto size-14 animate-spin rounded-full border-4 border-slate-700 border-t-orange-500"></div><h1 class="mt-7 text-xl font-bold">Enviando tu solicitud</h1><p class="mt-2 text-sm text-slate-400">Estamos preparando la búsqueda.</p></div>
         } @else if (vista() === 'buscando') {
-          <div class="rounded-3xl border border-slate-700 bg-slate-800 p-7 text-center"><div class="mx-auto grid size-16 place-items-center rounded-full bg-orange-500/15 text-3xl text-orange-400">⌁</div><p class="mt-6 text-xs font-bold tracking-[.2em] text-orange-400">SOLICITUD ABIERTA</p><h1 class="mt-3 text-2xl font-bold">Compara las ofertas</h1><p class="mt-3 leading-6 text-slate-400">Los talleres cercanos enviarán precio y tiempo estimado.</p>@if (!ofertas().length) { <div class="mx-auto mt-6 flex w-fit items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs text-slate-300"><span class="size-2 animate-pulse rounded-full bg-orange-500"></span> Esperando ofertas</div> } @else { <div class="mt-6 space-y-3 text-left">@for (oferta of ofertas(); track oferta.id_oferta) { <article class="rounded-xl border border-slate-600 bg-slate-900 p-4"><div class="flex justify-between gap-3"><div><p class="font-bold">{{ oferta.nombre_taller }}</p><p class="mt-1 text-xs text-slate-400">{{ oferta.especialidades.join(', ') || 'Servicio mecánico' }}</p></div><p class="font-bold text-orange-400">{{ oferta.precio_estimado | currency:'MXN':'symbol-narrow':'1.0-2' }}</p></div><p class="mt-3 text-sm text-slate-300">Llega aprox. en {{ oferta.tiempo_estimado_minutos }} min</p>@if (oferta.mensaje) { <p class="mt-2 text-sm text-slate-400">{{ oferta.mensaje }}</p> }<button type="button" class="mt-4 w-full rounded-lg bg-orange-500 px-3 py-2.5 font-bold text-slate-950 disabled:opacity-50" [disabled]="seleccionandoOferta() === oferta.id_oferta" (click)="aceptarOferta(oferta)">{{ seleccionandoOferta() === oferta.id_oferta ? 'Confirmando…' : 'Elegir esta oferta' }}</button></article> }</div> }
+          <div class="rounded-3xl border border-slate-700 bg-slate-800 p-7 text-center"><div class="mx-auto grid size-16 place-items-center rounded-full bg-orange-500/15 text-3xl text-orange-400">⌁</div><p class="mt-6 text-xs font-bold tracking-[.2em] text-orange-400">SOLICITUD ABIERTA</p><h1 class="mt-3 text-2xl font-bold">Compara las ofertas</h1><p class="mt-3 leading-6 text-slate-400">Los talleres cercanos enviarán precio y tiempo estimado.</p>@if (!ofertas().length) { <div class="mx-auto mt-6 flex w-fit items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs text-slate-300"><span class="size-2 animate-pulse rounded-full bg-orange-500"></span> Esperando ofertas</div> } @else { <div class="mt-6 space-y-3 text-left"><p class="text-xs leading-5 text-slate-400">Compara el precio estimado y la llegada. Pregunta a cada taller qué incluye, si contempla piezas y mano de obra, y cuándo puede cambiar el precio final.</p>@for (oferta of ofertas(); track oferta.id_oferta) { <article class="rounded-xl border border-slate-600 bg-slate-900 p-4"><div class="flex justify-between gap-3"><div><p class="font-bold">{{ oferta.nombre_taller }}</p><p class="mt-1 text-xs text-slate-400">{{ oferta.especialidades.join(', ') || 'Servicio mecánico' }}</p></div><p class="font-bold text-orange-400">{{ oferta.precio_estimado | currency:'MXN':'symbol-narrow':'1.0-2' }}</p></div><p class="mt-3 text-sm text-slate-300">Llega aprox. en {{ oferta.tiempo_estimado_minutos }} min</p><p class="mt-1 text-xs text-slate-400">Confirma el alcance y el precio final con el taller.</p>@if (oferta.mensaje) { <p class="mt-2 text-sm text-slate-400">{{ oferta.mensaje }}</p> }<button type="button" class="mt-4 w-full rounded-lg bg-orange-500 px-3 py-2.5 font-bold text-slate-950 disabled:opacity-50" [disabled]="seleccionandoOferta() === oferta.id_oferta" (click)="aceptarOferta(oferta)">{{ seleccionandoOferta() === oferta.id_oferta ? 'Confirmando…' : 'Elegir esta oferta' }}</button></article> }</div> }
             @if (conversacionIa().length) { <section class="mt-6 rounded-2xl border border-cyan-400/30 bg-slate-950/60 p-4 text-left"><p class="text-xs font-bold tracking-[.15em] text-cyan-300">ASESOR IA · PUEDES SEGUIR PREGUNTANDO</p><div class="mt-3 max-h-72 space-y-3 overflow-y-auto">@for (mensaje of conversacionIa(); track $index) { <p class="whitespace-pre-line rounded-xl px-3 py-2 text-sm" [class]="mensaje.role === 'user' ? 'ml-8 bg-slate-700 text-slate-100' : 'mr-3 bg-cyan-950/50 text-slate-200'">{{ mensaje.content }}</p> }</div><div class="mt-3 flex flex-wrap gap-2"><button type="button" class="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" (click)="usarPreguntaRapida('¿Puedo conducirlo mientras consigo un taller?')">¿Puedo conducir?</button><button type="button" class="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" (click)="usarPreguntaRapida('¿Qué debo revisar o evitar antes de llevarlo al taller?')">Qué evitar</button></div><form class="mt-3 flex gap-2" (ngSubmit)="continuarDiagnostico()"><input class="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm" [value]="preguntaIa()" (input)="preguntaIa.set($any($event.target).value)" [disabled]="consultandoIa()" maxlength="1000" placeholder="Agrega un síntoma o pregunta…" /><button class="rounded-xl bg-cyan-400 px-3 py-2 text-sm font-bold text-slate-950 disabled:opacity-50" [disabled]="consultandoIa() || !preguntaIa().trim()">{{ consultandoIa() ? 'Consultando…' : 'Enviar' }}</button></form></section> }
             <button type="button" class="mt-6 text-sm font-medium text-slate-400 underline hover:text-red-300 disabled:opacity-50" [disabled]="cancelando()" (click)="cancelar()">{{ cancelando() ? 'Cancelando…' : 'Cancelar solicitud' }}</button></div>
         } @else {
@@ -158,6 +176,12 @@ export class SolicitudTicketComponent {
   readonly seleccionandoOferta = signal<number | null>(null);
   readonly evidencia = signal<{ archivo: File; nombre: string; url: string; esImagen: boolean }[]>([]);
   readonly historial = signal<Ticket[]>([]);
+  readonly incluirChatEnSolicitud = signal(false);
+  readonly chatWeb = signal<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  readonly textoChatWeb = signal('');
+  readonly enviandoChat = signal(false);
+  readonly errorChat = signal<string | null>(null);
+  private sesionChatWeb = crypto.randomUUID();
   readonly conversacionIa = signal<{ role: 'user' | 'assistant'; content: string }[]>([]);
   readonly sesionIa = signal<string | null>(null);
   readonly preguntaIa = signal('');
@@ -183,6 +207,30 @@ export class SolicitudTicketComponent {
   });
 
   constructor() { void this.cargarHistorial(); this.destroyRef.onDestroy(() => { void this.supabase.cancelarSuscripcion(this.canal); void this.supabase.cancelarSuscripcion(this.canalOfertas); this.limpiarEvidencia(); }); }
+
+  async enviarChatWeb(): Promise<void> {
+    const contenido = this.textoChatWeb().trim();
+    if (!contenido || this.enviandoChat() || this.chatWeb().length >= 30) return;
+    const mensajes = [...this.chatWeb(), { role: 'user' as const, content: contenido }];
+    this.enviandoChat.set(true);
+    this.errorChat.set(null);
+    try {
+      const respuesta = await this.supabase.continuarDiagnostico(this.sesionChatWeb, mensajes);
+      this.chatWeb.set([...mensajes, { role: 'assistant', content: respuesta.reply }]);
+      this.textoChatWeb.set('');
+    } catch {
+      this.errorChat.set('No pudimos enviar tu mensaje. Intenta de nuevo.');
+    } finally { this.enviandoChat.set(false); }
+  }
+
+  reiniciarChatWeb(): void {
+    if (this.enviandoChat()) return;
+    this.chatWeb.set([]);
+    this.incluirChatEnSolicitud.set(false);
+    this.textoChatWeb.set('');
+    this.errorChat.set(null);
+    this.sesionChatWeb = crypto.randomUUID();
+  }
 
   campoInvalido(nombre: keyof typeof this.formulario.controls): boolean {
     const control = this.formulario.controls[nombre];
@@ -239,6 +287,7 @@ export class SolicitudTicketComponent {
       let prediagnostico: DiagnosticoAi | null = null;
       let diagnosticoListo = false;
       let textoDiagnostico: string | null = null;
+      let resumenTaller: string | null = null;
       try {
         const respuestaIa = await this.supabase.generarPrediagnostico({
           vehiculo,
@@ -246,16 +295,19 @@ export class SolicitudTicketComponent {
           sintoma: valores.descripcion_falla,
           puedeCircular: valores.puede_circular as 'yes' | 'no',
           observaciones: observacionesDiagnostico,
+          conversacionCliente: this.incluirChatEnSolicitud() ? this.chatWeb().filter((mensaje) => mensaje.role === 'user').map((mensaje) => mensaje.content).join(' | ').slice(0, 900) : undefined,
         });
         prediagnostico = respuestaIa.diagnostic;
         diagnosticoListo = respuestaIa.readyForDiagnosis;
         textoDiagnostico = respuestaIa.reply;
+        resumenTaller = respuestaIa.workshopSummary ?? null;
         this.sesionIa.set(respuestaIa.sessionId);
         this.conversacionIa.set(respuestaIa.mensajes ?? []);
       } catch {
         this.aviso.set('No pudimos generar el pre-diagnóstico, pero tu solicitud fue enviada a los talleres cercanos.');
       }
       const descripcionDetallada = [
+        resumenTaller ? `RESUMEN PARA EL TALLER (generado por IA; confirmar con el cliente y la inspección)\n${resumenTaller}\n\nDATOS ORIGINALES DE LA SOLICITUD` : '',
         `Vehículo: ${vehiculo}.`,
         valores.motor_transmision ? `Motor/transmisión: ${valores.motor_transmision}.` : '',
         `Puede circular: ${valores.puede_circular === 'yes' ? 'Sí' : 'No'}.`,
