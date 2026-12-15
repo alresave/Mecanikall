@@ -29,6 +29,8 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 ## Mejoras de producto
 
+- [ ] **P1** Validar con talleres la disponibilidad y claridad de los folletos PDF desde la página de acceso y el panel.
+- [x] Poner el folleto promocional, la guía de incorporación y las preguntas frecuentes a disposición de los talleres en la aplicación.
 - [ ] **P1** Validar con un taller la cola de atención: asignaciones, ofertas pendientes, edición de ofertas y nuevas solicitudes, incluidos cambios en tiempo real y recarga manual.
 - [ ] **P1** Validar el alta con una invitación real de prueba: creación de contraseña, activación administrativa, ubicación, cobertura y notificaciones.
 - [x] Mostrar al taller el estado de su perfil y los pasos de preparación; distinguir perfiles pendientes o suspendidos de perfiles activos.

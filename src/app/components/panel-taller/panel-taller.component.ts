@@ -6,6 +6,7 @@ import { RealtimeChannel } from '@supabase/supabase-js';
 import { EvidenciaTicket, HistorialRefaccionesTaller, Mecanico, OfertaRefaccionesTaller, OfertaTallerPendiente, TicketConCliente } from '../../models';
 import { NotificationService } from '../../services/notification.service';
 import { SupabaseService } from '../../services/supabase.service';
+import { MaterialTalleresComponent } from '../material-talleres/material-talleres.component';
 
 interface BorradorOferta { precio: number | null; minutos: number | null; mensaje: string; }
 type TipoMensajeTaller = 'draftProgress' | 'explainQuote';
@@ -13,7 +14,7 @@ type TipoMensajeTaller = 'draftProgress' | 'explainQuote';
 @Component({
   selector: 'app-panel-taller',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, MaterialTalleresComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="min-h-dvh bg-slate-950 px-5 py-8 text-slate-50 sm:px-8">
@@ -71,6 +72,7 @@ type TipoMensajeTaller = 'draftProgress' | 'explainQuote';
 
         </details>
         }
+        <app-material-talleres />
       </section>
     </main>
   `,

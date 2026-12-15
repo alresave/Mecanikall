@@ -43,6 +43,7 @@ const MARCAS_VEHICULOS: MarcaVehiculo[] = [
           <div class="grid size-11 place-items-center overflow-hidden rounded-lg shadow-lg shadow-black/20"><img src="mecanikall.png" alt="Mecanikall" class="size-11 object-cover" /></div>
           <div><p class="text-lg font-bold tracking-tight">Mecanikall</p><p class="text-xs text-slate-400">Asistencia mecánica confiable</p></div>
         </header>
+        <a href="/acceso" class="mb-5 inline-block text-sm font-medium text-cyan-300 underline hover:text-cyan-200">¿Tienes un taller? Conoce Mecanikall</a>
 
         @if (error()) {
           <div role="alert" class="mb-5 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{{ error() }}</div>

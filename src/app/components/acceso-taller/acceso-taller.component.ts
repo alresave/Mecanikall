@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { SupabaseService } from '../../services/supabase.service';
+import { MaterialTalleresComponent } from '../material-talleres/material-talleres.component';
 
 @Component({
   selector: 'app-acceso-taller',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, MaterialTalleresComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="grid min-h-dvh place-items-center bg-slate-950 px-5 py-8 text-slate-50">
@@ -15,6 +16,7 @@ import { SupabaseService } from '../../services/supabase.service';
           @if (error()) { <p role="alert" class="mt-5 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{{ error() }}</p> }
           <form class="mt-7 space-y-5" [formGroup]="formulario" (ngSubmit)="ingresar()"><label class="block text-sm font-medium">Correo electrónico<input class="mt-2 w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-500 focus:border-orange-500" formControlName="email" type="email" autocomplete="email" placeholder="taller@ejemplo.com"></label><label class="block text-sm font-medium">Contraseña<input class="mt-2 w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 outline-none focus:border-orange-500" formControlName="password" type="password" autocomplete="current-password" placeholder="••••••••"></label><button class="w-full rounded-xl bg-orange-500 px-4 py-3.5 font-bold text-slate-950 transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50" type="submit" [disabled]="formulario.invalid || enviando()">{{ enviando() ? 'Ingresando…' : 'Ingresar al panel' }}</button></form>
         </div>
+        <app-material-talleres />
       </section>
     </main>
   `,
