@@ -164,6 +164,35 @@ describe('SolicitudTicketComponent', () => {
     expect(component.chatWeb()).toHaveLength(4);
   });
 
+  it('envía el formulario del chat sin navegar ni recargar la página', async () => {
+    const fixture = TestBed.createComponent(SolicitudTicketComponent);
+    fixture.componentInstance.textoChatWeb.set('Ruido al frenar');
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#mensaje-chat-web') as HTMLInputElement;
+    const form = input.closest('form')!;
+    const evento = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(evento);
+    await fixture.whenStable();
+    expect(evento.defaultPrevented).toBe(true);
+    expect(service['continuarDiagnostico']).toHaveBeenCalledWith(expect.any(String), [{ role: 'user', content: 'Ruido al frenar' }]);
+    expect(fixture.componentInstance.chatWeb()).toHaveLength(2);
+  });
+
+  it('envía el formulario de seguimiento sin recargar la página', async () => {
+    const fixture = TestBed.createComponent(SolicitudTicketComponent);
+    fixture.componentInstance.vista.set('buscando');
+    fixture.componentInstance.sesionIa.set('sesion-ia-123');
+    fixture.componentInstance.conversacionIa.set([{ role: 'assistant', content: '¿Qué sucede?' }]);
+    fixture.componentInstance.preguntaIa.set('Vibra al frenar');
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('input[placeholder="Agrega un síntoma o pregunta…"]').closest('form') as HTMLFormElement;
+    const evento = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(evento);
+    await fixture.whenStable();
+    expect(evento.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.conversacionIa().at(-1)?.content).toContain('No lo conduzcas');
+  });
+
   it('conserva el mensaje ante un error y permite reintentarlo', async () => {
     service['continuarDiagnostico'].mockRejectedValueOnce(new Error('Servicio no disponible'));
     component.textoChatWeb.set('Se encendió una luz');
