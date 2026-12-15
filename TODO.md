@@ -61,4 +61,8 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 - [x] Publicar el chat web en Vercel y desplegar `mecanikall-ai` en Supabase el 2026-12-12; se validó el servicio de IA con dos turnos.
 - [x] Enviar a GitHub el commit `fff85bd` y desplegar la versión que lo contenía el 2026-08-29.
 - Ya no se requiere configurar Gemini para el prediagnóstico: la función web utiliza OpenAI. Supabase sigue siendo necesario para autenticación y otros servicios de la aplicación.
-- Los pendientes y la decisión sobre la integración anterior de WhatsApp están en el `TODO.md` del repositorio Mecanikall-AI.
+- [ ] **P1** Validar la integración de repositorios en un proyecto Supabase aislado, incluida la historia de migraciones y los despliegues independientes; ver `docs/integracion-repositorios.md`.
+- [ ] **P1** Agregar pruebas del asistente sobre preguntas, contexto, datos incompletos y señales de peligro; comprobar que no repita datos ni retrase advertencias.
+- [ ] **P3** Decidir si se conserva o retira la integración anterior de WhatsApp; inventariar funciones, cron, secretos y datos antes de cambiar producción.
+- [ ] **P3** Si se conserva WhatsApp, validar webhook y suscripción de Meta, recepción y respuesta, duplicados, reintentos y conciliación de entregas inciertas.
+- [ ] **P3** Si se conserva WhatsApp, configurar alertas para trabajos fallidos, inciertos o acumulados y definir la retención de datos históricos conforme al aviso de privacidad.

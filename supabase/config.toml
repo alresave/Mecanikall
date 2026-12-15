@@ -8,3 +8,14 @@ verify_jwt = false
 
 [functions.mecanikall-ai]
 verify_jwt = false
+
+# El webhook verifica HMAC; las funciones internas requieren sus propios secretos.
+# Estas entradas no activan ni despliegan el canal de WhatsApp.
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+[functions.whatsapp-worker]
+verify_jwt = false
+
+[functions.whatsapp-ai]
+verify_jwt = false

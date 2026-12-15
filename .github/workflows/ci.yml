@@ -32,3 +32,19 @@ jobs:
 
       - name: Verify production build
         run: make check
+
+  edge-functions:
+    name: Edge Functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Functions
+        run: deno check --no-config supabase/functions/mecanikall-ai/index.ts supabase/functions/whatsapp-ai/index.ts supabase/functions/whatsapp-webhook/index.ts supabase/functions/whatsapp-worker/index.ts
+      - name: Run Edge Function tests
+        run: deno test --no-config --allow-env=OPENAI_API_KEY,OPENAI_MODEL supabase/functions/_shared/agent_test.ts supabase/functions/_shared/openai_test.ts supabase/functions/mecanikall-ai/offer-draft_test.ts supabase/functions/mecanikall-ai/workshop-draft_test.ts supabase/functions/mecanikall-ai/workshop-access_test.ts
