@@ -4,6 +4,7 @@ import { askOpenAI } from "../_shared/openai.ts";
 import { WEB_PROMPT } from "./prompt.ts";
 import { formatOfferDraft } from "./offer-draft.ts";
 import { workshopDraft } from "./workshop-draft.ts";
+import { isWorkshopAction, verifyWorkshopAccess } from "./workshop-access.ts";
 
 /** Web-compatible diagnostic endpoint using the shared OpenAI engine. */
 
@@ -114,6 +115,22 @@ async function authorized(request: Request): Promise<boolean> {
   });
   const { data, error } = await supabase.auth.getUser(token);
   return !error && Boolean(data.user);
+}
+
+async function isActiveWorkshop(token: string): Promise<boolean> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !anonKey) throw new Error("Configuración de autenticación incompleta");
+  const client = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data, error } = await client.auth.getUser(token);
+  if (error || !data.user || data.user.is_anonymous) return false;
+  const { data: workshop, error: queryError } = await client.from("mecanicos")
+    .select("id_mecanico").eq("id_usuario", data.user.id).eq("estatus_suscripcion", "Activo").maybeSingle();
+  if (queryError) throw queryError;
+  return Boolean(workshop);
 }
 
 function isAiRequest(value: unknown): value is AiRequest {
@@ -241,6 +258,11 @@ Deno.serve(async (request) => {
     input = await request.json();
   } catch {
     return errorResponse("JSON inválido.");
+  }
+  if (isWorkshopAction(input)) {
+    const access = await verifyWorkshopAccess(request.headers.get("authorization"), isActiveWorkshop);
+    if (access === "unavailable") return errorResponse("No fue posible verificar el acceso del taller.", 503);
+    if (access !== "allowed") return errorResponse("Solo los talleres activos pueden usar esta función.", 403);
   }
   if (input && typeof input === "object" && (input as Record<string, unknown>)["action"] === "explainDiagnosis") {
     const details = (input as Record<string, unknown>)["details"];
