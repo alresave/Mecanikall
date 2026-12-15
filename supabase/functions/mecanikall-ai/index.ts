@@ -18,13 +18,6 @@ interface ChatMessage {
 interface AiRequest {
   sessionId: string;
   messages: ChatMessage[];
-  ticketRequest?: TicketRequest;
-}
-
-interface TicketRequest {
-  confirmed: boolean;
-  customer: { name: string; phone: string };
-  location: { reference: string; latitude: number; longitude: number };
 }
 
 interface AiResponse {
@@ -62,10 +55,6 @@ interface AiResponse {
   };
 }
 
-interface CreatedTicket {
-  id_ticket: number;
-}
-
 const MAX_MESSAGES = 30;
 const MAX_MESSAGE_LENGTH = 2_000;
 const MAX_BODY_BYTES = 64_000;
@@ -94,16 +83,8 @@ function diagnosticErrorMessage(error: unknown): string {
   return "No fue posible generar el pre-diagnóstico. Intenta de nuevo en unos minutos.";
 }
 
-/** Accepts either the WhatsApp webhook secret or an authenticated Supabase user.
- * The latter is used by the web ticket form; keeping this verification here avoids
- * ever exposing the webhook secret to a browser.
- */
+/** Verifica la sesión del usuario para el canal web. */
 async function authorized(request: Request): Promise<boolean> {
-  const webhookSecret = Deno.env.get("MECANIKALL_AI_WEBHOOK_SECRET");
-  if (
-    webhookSecret && request.headers.get("x-webhook-secret") === webhookSecret
-  ) return true;
-
   const authorization = request.headers.get("authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   const url = Deno.env.get("SUPABASE_URL");
@@ -148,23 +129,6 @@ function isAiRequest(value: unknown): value is AiRequest {
     );
 }
 
-function validTicketRequest(
-  value: TicketRequest | undefined,
-): value is TicketRequest {
-  if (!value?.confirmed) return false;
-  const { customer, location } = value;
-  return typeof customer?.name === "string" &&
-    customer.name.trim().length >= 2 && customer.name.length <= 120 &&
-    typeof customer.phone === "string" &&
-    /^\D*(?:\d\D*){10}$/.test(customer.phone) &&
-    typeof location?.reference === "string" &&
-    location.reference.trim().length >= 3 && location.reference.length <= 500 &&
-    typeof location.latitude === "number" && location.latitude >= -90 &&
-    location.latitude <= 90 &&
-    typeof location.longitude === "number" && location.longitude >= -180 &&
-    location.longitude <= 180;
-}
-
 function parseResponse(value: string): AiResponse {
   const normalized = value.trim().replace(/^```(?:json)?\s*/i, "").replace(
     /\s*```$/,
@@ -188,58 +152,6 @@ function normalizeMessages(messages: ChatMessage[]): ChatMessage[] {
     return normalized;
   }, []);
 }
-
-function ticketDescription(result: AiResponse): string {
-  const vehicle = [
-    result.session.vehicle.brand,
-    result.session.vehicle.model,
-    result.session.vehicle.year,
-  ].filter(Boolean).join(" ");
-  const motor = result.session.vehicle.engineOrTransmission
-    ? ` Motor/transmisión: ${result.session.vehicle.engineOrTransmission}.`
-    : "";
-  return `Pre-diagnóstico Mecanikall AI. Vehículo: ${vehicle}. Síntoma: ${
-    result.session.symptom ?? "No especificado"
-  }. ¿Rueda?: ${result.session.drivable}.${motor} Urgencia IA: ${
-    result.diagnostic.urgency ?? "sin clasificar"
-  }. Causas sugeridas: ${
-    result.diagnostic.possibleCauses.join("; ")
-  }. Costo IA: ${result.diagnostic.estimatedCostMxn ?? "sin estimación"}.`;
-}
-
-async function createTicket(
-  sessionId: string,
-  request: TicketRequest,
-  result: AiResponse,
-): Promise<CreatedTicket> {
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const url = Deno.env.get("SUPABASE_URL");
-  if (!serviceRoleKey || !url) {
-    throw new Error("Faltan credenciales de Supabase para crear el ticket.");
-  }
-  const supabase = createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await supabase.rpc(
-    "registrar_ticket_desde_whatsapp",
-    {
-      p_sesion_ai: sessionId,
-      p_nombre: request.customer.name.trim(),
-      p_telefono: request.customer.phone.replace(/\D/g, ""),
-      p_ubicacion: request.location.reference.trim(),
-      p_latitud: request.location.latitude,
-      p_longitud: request.location.longitude,
-      p_descripcion: ticketDescription(result),
-      p_prediagnostico: result.diagnostic,
-      p_urgencia: result.diagnostic.urgency,
-    },
-  ).single<CreatedTicket>();
-  if (error || !data) {
-    throw error ?? new Error("No fue posible crear el ticket.");
-  }
-  return data;
-}
-
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
@@ -301,6 +213,9 @@ Deno.serve(async (request) => {
       return errorResponse("No fue posible preparar el borrador. Puedes escribirlo manualmente.", 502);
     }
   }
+  if (input && typeof input === "object" && "ticketRequest" in input) {
+    return errorResponse("La creación de solicitudes se realiza desde la aplicación web.");
+  }
   if (!isAiRequest(input)) {
     return errorResponse("sessionId o historial de mensajes inválido.");
   }
@@ -312,10 +227,6 @@ Deno.serve(async (request) => {
     const prompt = WEB_PROMPT;
     const messages = normalizeMessages(input.messages);
     const result = parseResponse(JSON.stringify(await askOpenAI(prompt, messages)));
-    const ticket =
-      result.readyForDiagnosis && validTicketRequest(input.ticketRequest)
-        ? await createTicket(input.sessionId, input.ticketRequest, result)
-        : null;
     const workshopSummary = typeof result.workshopSummary === "string" && result.workshopSummary.trim().length <= 1200
       ? result.workshopSummary.trim() || null
       : null;
@@ -323,9 +234,7 @@ Deno.serve(async (request) => {
       sessionId: input.sessionId,
       ...result,
       workshopSummary,
-      ticket: ticket
-        ? { id: ticket.id_ticket, created: true }
-        : { id: null, created: false },
+      ticket: { id: null, created: false },
     }, { headers: jsonHeaders });
   } catch (error) {
     console.error(

@@ -1,30 +1,17 @@
 # Integración de Mecanikall y Mecanikall-AI
 
-Esta rama prepara una única fuente de código. No activa WhatsApp, no aplica migraciones y no cambia la configuración ni los recursos de producción.
+Mecanikall es la fuente de la aplicación web y su función `mecanikall-ai`. El código compartido que usa la web se conserva aquí; la prueba del motor OpenAI se incorporó desde Mecanikall-AI, commit `1d3789a`. Las copias compartidas de `agent.ts`, `openai.ts`, `security.ts` y `meta.ts` coincidían al revisarlas. Se conserva la versión más reciente de la función web de Mecanikall.
 
-## Contenido y procedencia
+La rama retira de la función web el acceso mediante el secreto del webhook y la creación de tickets por la RPC del bot. La aplicación crea solicitudes mediante su propio flujo. Las respuestas conservan el campo `ticket` con `created: false`; una petición con `ticketRequest` recibe un error explícito. Los enlaces manuales de WhatsApp entre cliente y taller continúan disponibles.
 
-- Mecanikall aporta la aplicación, sus migraciones y la versión más reciente de `mecanikall-ai`, incluida la cola del taller y el control de acceso a las acciones de IA.
-- Mecanikall-AI, commit `1d3789a`, aporta las funciones `whatsapp-ai`, `whatsapp-webhook` y `whatsapp-worker`, sus dos migraciones, la prueba del motor OpenAI y la guía operativa. El prompt de referencia está en `docs/whatsapp-system-prompt-referencia.txt`.
-- Las copias compartidas de `agent.ts`, `openai.ts`, `security.ts` y `meta.ts` coincidían al preparar la integración. Se conserva una sola copia de cada archivo. La función web del otro repositorio estaba desactualizada y no se sustituyó la versión de Mecanikall.
-- Esta importación conserva la procedencia del código, pero no incorpora el historial Git de Mecanikall-AI. Mantener el repositorio original accesible para consultar ese historial.
-- No se incorporaron `.env.local`, credenciales, copias de seguridad, estado local de Supabase, `.DS_Store` ni los archivos locales de `outputs/`.
+No se integran el bot, la API de WhatsApp Cloud, su trabajador ni sus migraciones desde Mecanikall-AI. Las migraciones históricas ya presentes en Mecanikall se conservan para no alterar la historia de la base de datos. El repositorio anterior mantiene su historial y los archivos no incorporados. No se copiaron credenciales, respaldos, datos locales ni archivos de `outputs/`.
 
-## Antes de integrar y publicar
+## Antes de integrar o desplegar
 
-1. Revisar los tres commits locales anteriores de Mecanikall y los cambios de esta rama. Ejecutar las pruebas web y de Edge Functions en CI.
-2. Determinar si el canal de WhatsApp se conservará o retirará. Inventariar en producción funciones, programación, secretos y datos existentes sin exponerlos. El README anterior menciona un cron, pero su estado actual no se ha verificado.
-3. Comparar la historia de migraciones del proyecto remoto con todos los archivos locales. En particular, verificar si las migraciones `20260727000100` y `20261210000100` ya están registradas. La segunda crea tablas y funciones sin `IF NOT EXISTS`: no debe aplicarse nuevamente a ciegas. Preparar una conciliación específica si existe divergencia.
-4. Probar las migraciones y los flujos de ambos canales en un proyecto aislado con usuarios y secretos de prueba: autenticación, límites y errores del chat web; HMAC, deduplicación, orden, reintentos y entregas inciertas de WhatsApp. Revisar las políticas de retención y eliminación.
-5. Si se aprueba publicar la web, desplegar Vercel y `mecanikall-ai` por separado. Desplegar las funciones de WhatsApp solo si se decide conservar el canal y después de validar su configuración, secretos y programador. No usar despliegues masivos de funciones ni `supabase db push` en producción sin revisar la historia.
+1. Revisar los commits de esta rama y ejecutar las comprobaciones de CI.
+2. En un proyecto aislado, validar chat web con sesión anónima, borradores con taller activo, creación de solicitudes y errores. Verificar que el secreto antiguo ya no otorgue acceso y que `ticketRequest` se rechace.
+3. Inventariar el estado real de las funciones, cron, secretos y datos del bot en Supabase y Meta. Definir retención y un plan de retirada; no eliminar ni desactivar recursos remotos sin validar su uso y los datos conservados.
+4. Comparar la historia de migraciones remota antes de cualquier cambio en la base de datos. No aplicar ni borrar migraciones históricas a ciegas.
+5. Desplegar la función web y la aplicación por separado tras completar las pruebas. La limpieza de los recursos históricos del bot es una actividad posterior.
 
-## Comprobaciones locales
-
-```sh
-make test
-make check
-deno check --no-config supabase/functions/mecanikall-ai/index.ts supabase/functions/whatsapp-ai/index.ts supabase/functions/whatsapp-webhook/index.ts supabase/functions/whatsapp-worker/index.ts
-deno test --no-config --allow-env=OPENAI_API_KEY,OPENAI_MODEL supabase/functions/_shared/agent_test.ts supabase/functions/_shared/openai_test.ts supabase/functions/mecanikall-ai/offer-draft_test.ts supabase/functions/mecanikall-ai/workshop-draft_test.ts supabase/functions/mecanikall-ai/workshop-access_test.ts
-```
-
-La configuración local de las funciones de WhatsApp desactiva la verificación JWT del gateway para conservar su protocolo: el webhook valida HMAC de Meta y las funciones internas exigen sus secretos. Revisar estos controles y el estado remoto antes de cualquier despliegue.
+Esta preparación no ha modificado producción. El repositorio Mecanikall-AI sigue siendo necesario para consultar su historial; no se ha integrado su historial Git.

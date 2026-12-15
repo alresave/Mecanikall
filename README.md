@@ -1,6 +1,6 @@
 # Mecanikall — Real-Time Roadside Assistance Platform
 
-> Integración preparada: la aplicación web y el código del canal anterior de WhatsApp comparten este repositorio. La incorporación del código no activa el canal ni modifica producción. Consulta [la guía operativa de WhatsApp](docs/whatsapp-operacion.md) y el [plan de integración](docs/integracion-repositorios.md) antes de aplicar migraciones o desplegar funciones.
+La aplicación utiliza el chat web para el prediagnóstico. WhatsApp se conserva como enlace de contacto manual entre personas; el bot y su API no son necesarios para el flujo web. Consulta el [plan de integración](docs/integracion-repositorios.md) antes de modificar recursos históricos.
 
 Mecanikall is a production-oriented MVP that connects drivers experiencing mechanical problems with available repair shops in real time.
 
