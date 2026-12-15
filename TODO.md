@@ -18,8 +18,10 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 - [x] Agregar pruebas unitarias del chat web para continuidad, error y reintento, carga y reinicio.
 - [ ] **P1** Ampliar en Mecanikall-AI los casos del asistente para preguntas y señales de peligro.
 - [ ] **P1** Agregar pruebas de la función de Supabase para los nuevos borradores: entradas inválidas, errores del proveedor y respuestas vacías o demasiado largas.
+  - Avance 2026-12-15: pruebas unitarias de ambas acciones para entradas inválidas, errores del proveedor, salidas inválidas y respuesta válida. Quedan pendientes pruebas HTTP de integración y ejecutarlas en CI.
 - [ ] **P1** Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
 - [ ] **P1** Revisar la autorización y los límites de uso de las acciones de generación de borradores para talleres en `mecanikall-ai`.
+  - Hallazgo 2026-12-15: la autorización común acepta usuarios autenticados anónimos y no comprueba que pertenezcan a un taller antes de ejecutar estas acciones. Definir y aplicar control de acceso y límites del lado del servidor; el límite de longitud del mensaje no limita la frecuencia ni el gasto.
 - [ ] **P2** Ejecutar periódicamente `npm audit` y revisar sus hallazgos; la última revisión registrada fue el 2026-08-03.
 - [x] CI de GitHub Actions con pruebas unitarias y build de producción.
 - [x] Pruebas del flujo básico de solicitud y aceptación de oferta, ubicación denegada, error de IA y carga fallida de adjuntos.
