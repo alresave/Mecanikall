@@ -276,9 +276,8 @@ export class SupabaseService {
     if (!usuario) return null;
     const { data, error } = await this.client
       .from('mecanicos')
-      .select('id_mecanico, id_usuario, nombre_taller, whatsapp_destino, especialidades, palabras_clave, estatus_suscripcion, zona_cobertura, radio_cobertura_metros')
+      .select('id_mecanico, id_usuario, nombre_taller, whatsapp_destino, especialidades, palabras_clave, estatus_suscripcion, zona_cobertura, radio_cobertura_metros, ubicacion')
       .eq('id_usuario', usuario.id)
-      .eq('estatus_suscripcion', 'Activo')
       .maybeSingle();
 
     if (error) throw error;

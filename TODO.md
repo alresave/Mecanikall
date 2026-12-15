@@ -21,13 +21,18 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
   - Avance 2026-12-15: pruebas unitarias de ambas acciones para entradas inválidas, errores del proveedor, salidas inválidas y respuesta válida. Quedan pendientes pruebas HTTP de integración y ejecutarlas en CI.
 - [ ] **P1** Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
 - [ ] **P1** Revisar la autorización y los límites de uso de las acciones de generación de borradores para talleres en `mecanikall-ai`.
-  - Hallazgo 2026-12-15: la autorización común acepta usuarios autenticados anónimos y no comprueba que pertenezcan a un taller antes de ejecutar estas acciones. Definir y aplicar control de acceso y límites del lado del servidor; el límite de longitud del mensaje no limita la frecuencia ni el gasto.
+  - Avance 2026-12-15: control implementado localmente para exigir sesión no anónima y taller activo en las cuatro acciones; falta desplegarlo y verificarlo con cuentas reales de cliente y taller. El chat conserva su autorización actual.
+  - Pendiente: definir e implementar un límite persistente del lado del servidor; el límite de longitud del mensaje no limita la frecuencia ni el gasto. Agregar pruebas HTTP de integración de autorización.
 - [ ] **P2** Ejecutar periódicamente `npm audit` y revisar sus hallazgos; la última revisión registrada fue el 2026-08-03.
 - [x] CI de GitHub Actions con pruebas unitarias y build de producción.
 - [x] Pruebas del flujo básico de solicitud y aceptación de oferta, ubicación denegada, error de IA y carga fallida de adjuntos.
 
 ## Mejoras de producto
 
+- [ ] **P1** Validar con un taller la cola de atención: asignaciones, ofertas pendientes, edición de ofertas y nuevas solicitudes, incluidos cambios en tiempo real y recarga manual.
+- [ ] **P1** Validar el alta con una invitación real de prueba: creación de contraseña, activación administrativa, ubicación, cobertura y notificaciones.
+- [x] Mostrar al taller el estado de su perfil y los pasos de preparación; distinguir perfiles pendientes o suspendidos de perfiles activos.
+- [x] Organizar el panel del taller en una cola con servicios asignados, ofertas pendientes visibles y solicitudes sin oferta; mantener la edición de ofertas pendientes.
 - [x] Implementar y desplegar borradores editables de avance de reparación y explicación de cotización para compartir manualmente por WhatsApp; los borradores no se guardan en el historial de la app.
 - [ ] **P2** Recoger comentarios de talleres y clientes sobre la claridad y utilidad de los nuevos borradores de avance y cotización.
 - [ ] **P2** Evaluar si los talleres necesitan guardar el historial de avances y cotizaciones en la app, definiendo acceso, retención y eliminación antes de implementarlo.

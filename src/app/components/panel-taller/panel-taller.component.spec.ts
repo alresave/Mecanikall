@@ -84,3 +84,39 @@ describe('Borrador de oferta', () => {
     expect(component.borradorOferta(2)).toEqual({ precio: 500, minutos: 20, mensaje: 'Revisión' });
   });
 });
+
+describe('Preparación del taller', () => {
+  it.each(['Pendiente', 'Suspendido'])('muestra el estado %s sin cargar la cola', async (estado) => {
+    const service = {
+      obtenerTallerActual: vi.fn().mockResolvedValue({ id_mecanico: 3, nombre_taller: 'Taller Norte', estatus_suscripcion: estado }),
+      obtenerTicketsAbiertos: vi.fn(),
+      cancelarSuscripcion: vi.fn(),
+    };
+    TestBed.configureTestingModule({ imports: [PanelTallerComponent], providers: [provideRouter([]), { provide: SupabaseService, useValue: service }, { provide: NotificationService, useValue: {} }] });
+    const fixture = TestBed.createComponent(PanelTallerComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.perfilTaller()?.estatus_suscripcion).toBe(estado);
+    expect(fixture.componentInstance.taller()).toBeNull();
+    expect(service.obtenerTicketsAbiertos).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(estado);
+    expect(fixture.nativeElement.textContent).not.toContain('Cola de atención');
+  });
+
+  it('indica que falta ubicación al iniciar un taller activo sin coordenadas', async () => {
+    const service = {
+      obtenerTallerActual: vi.fn().mockResolvedValue({ id_mecanico: 3, nombre_taller: 'Taller Norte', estatus_suscripcion: 'Activo', radio_cobertura_metros: 5000, ubicacion: null }),
+      obtenerTicketsAbiertos: vi.fn().mockResolvedValue([]), obtenerMisTicketsAsignados: vi.fn().mockResolvedValue([]),
+      obtenerOfertasRefaccionesParaTaller: vi.fn().mockResolvedValue([]), historialRefaccionesTaller: vi.fn().mockResolvedValue([]),
+      obtenerOfertasPendientesTaller: vi.fn().mockResolvedValue([]), obtenerEvidenciaTickets: vi.fn().mockResolvedValue([]),
+      suscribirATicketsAbiertos: vi.fn(), cancelarSuscripcion: vi.fn(),
+    };
+    TestBed.configureTestingModule({ imports: [PanelTallerComponent], providers: [provideRouter([]), { provide: SupabaseService, useValue: service }, { provide: NotificationService, useValue: {} }] });
+    const fixture = TestBed.createComponent(PanelTallerComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Configurar ubicación');
+    expect(fixture.nativeElement.textContent).toContain('Cola de atención');
+    expect(service.obtenerOfertasPendientesTaller).toHaveBeenCalledWith(3);
+  });
+});

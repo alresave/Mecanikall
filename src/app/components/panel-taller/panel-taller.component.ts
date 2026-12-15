@@ -25,6 +25,8 @@ type TipoMensajeTaller = 'draftProgress' | 'explainQuote';
 
         @if (error()) { <p role="alert" class="mb-5 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{{ error() }}</p> }
 
+        @if (perfilConsultado()) { <section aria-labelledby="alta-taller" class="mb-6 rounded-2xl border border-slate-700 bg-slate-800 p-5"><h2 id="alta-taller" class="text-lg font-bold">Preparación del taller</h2>@if (perfilTaller(); as perfil) { <p class="mt-2 text-sm text-slate-300">{{ perfil.nombre_taller }} · Estado: <strong>{{ perfil.estatus_suscripcion }}</strong></p>@if (perfil.estatus_suscripcion === 'Pendiente') { <p class="mt-3 text-sm text-amber-200">Tu perfil está pendiente de activación. Contacta al equipo de Mecanikall para continuar. Cuando esté activo, vuelve a iniciar sesión o recarga esta página.</p> } @else if (perfil.estatus_suscripcion !== 'Activo') { <p class="mt-3 text-sm text-amber-200">Tu perfil no está activo. Contacta al equipo de Mecanikall para revisar su estado.</p> } @else { <ul class="mt-4 space-y-3 text-sm text-slate-300"><li>Cuenta y taller: <strong class="text-emerald-300">Activos</strong></li><li>Ubicación: @if (perfil.ubicacion) { <strong class="text-emerald-300">Configurada</strong> } @else { <strong class="text-amber-200">Pendiente</strong><p class="mt-1 text-xs text-slate-400">La ubicación es necesaria para mostrar solicitudes cercanas.</p><button type="button" class="mt-2 text-sm text-cyan-200 underline disabled:opacity-50" [disabled]="actualizandoUbicacion()" (click)="actualizarUbicacion()">{{ actualizandoUbicacion() ? 'Actualizando…' : 'Configurar ubicación' }}</button> }</li><li>Radio de cobertura: <strong>{{ perfil.radio_cobertura_metros / 1000 }} km</strong><p class="mt-1 text-xs text-slate-400">Puedes cambiarlo en Configuración y refacciones.</p></li><li>Notificaciones: @if (notificacionesActivas()) { <strong class="text-emerald-300">Activadas en esta sesión</strong> } @else { <span>Opcionales. Puedes activarlas desde la configuración si tu navegador las admite.</span> }</li></ul> } } @else { <p class="mt-3 text-sm text-amber-200">Esta cuenta no está vinculada a un taller. Pide al equipo de Mecanikall que revise tu invitación.</p> }</section> }
+        @if (taller()) {
         <section aria-labelledby="cola-atencion" class="mb-6 rounded-2xl border border-slate-700 bg-slate-800 p-5"><h1 id="cola-atencion" class="text-xl font-bold">Cola de atención</h1><p class="mt-2 text-sm text-slate-400">Revisa primero tus servicios asignados, luego las ofertas enviadas y las solicitudes nuevas.</p>@if (cargando()) { <p class="mt-3 text-sm text-slate-400">Actualizando cola…</p> } @else { <nav aria-label="Secciones de la cola" class="mt-4 flex flex-wrap gap-3 text-sm"><a href="#servicios-asignados" class="rounded-lg border border-emerald-500/50 px-3 py-2 text-emerald-200">En atención · {{ asignados().length }}</a><a href="#ofertas-pendientes" class="rounded-lg border border-cyan-500/50 px-3 py-2 text-cyan-200">Ofertas pendientes · {{ ofertasVisibles().length }}</a><a href="#solicitudes-nuevas" class="rounded-lg border border-orange-500/50 px-3 py-2 text-orange-200">Nuevas · {{ solicitudesNuevas().length }}</a></nav> }<button type="button" class="mt-4 text-sm text-slate-300 underline" [disabled]="cargando()" (click)="cargarTickets()">Actualizar cola</button></section>
         <div id="servicios-asignados" class="mt-8"><p class="text-xs font-bold tracking-[.2em] text-orange-400">SERVICIOS ASIGNADOS</p><h2 class="mt-2 text-xl font-bold">En atención</h2>
           @if (cargando()) { <p class="mt-4 text-sm text-slate-400">Cargando servicios asignados…</p> } @else if (!asignados().length) { <p class="mt-4 text-sm text-slate-400">No tienes servicios asignados.</p> }
@@ -68,6 +70,7 @@ type TipoMensajeTaller = 'draftProgress' | 'explainQuote';
         @if (historialRefacciones().length) { <div class="mt-5 rounded-2xl border border-slate-700 bg-slate-800 p-5"><p class="font-bold">Historial de refacciones</p>@for(solicitud of historialRefacciones();track solicitud.id_solicitud){<p class="mt-3 text-sm text-slate-300">Ticket #{{solicitud.id_ticket}} · {{solicitud.estatus}}@if(solicitud.nombre_tienda){ · {{solicitud.nombre_tienda}} }</p>}</div> }
 
         </details>
+        }
       </section>
     </main>
   `,
@@ -82,6 +85,8 @@ export class PanelTallerComponent {
   private revisionCarga = 0;
 
   readonly taller = signal<Mecanico | null>(null);
+  readonly perfilTaller = signal<Mecanico | null>(null);
+  readonly perfilConsultado = signal(false);
   readonly tickets = signal<TicketConCliente[]>([]);
   readonly asignados = signal<TicketConCliente[]>([]);
   readonly ofertasPendientes = signal<OfertaTallerPendiente[]>([]);
@@ -267,6 +272,8 @@ export class PanelTallerComponent {
     try {
       const coordenadas = await this.obtenerUbicacionActual();
       await this.supabase.actualizarUbicacionMecanico(coordenadas.latitud, coordenadas.longitud);
+      this.perfilTaller.update(perfil => perfil ? { ...perfil, ubicacion: true } : perfil);
+      this.taller.update(perfil => perfil ? { ...perfil, ubicacion: true } : perfil);
       await this.cargarTickets();
     } catch (error) {
       this.error.set(error instanceof Error && error.message ? error.message : 'No pudimos actualizar la ubicación del taller.');
@@ -282,6 +289,7 @@ export class PanelTallerComponent {
     try {
       await this.supabase.actualizarRadioCoberturaMecanico(radioMetros);
       this.taller.update((taller) => taller ? { ...taller, radio_cobertura_metros: radioMetros } : taller);
+      this.perfilTaller.update((perfil) => perfil ? { ...perfil, radio_cobertura_metros: radioMetros } : perfil);
       await this.cargarTickets();
       this.error.set(null);
     } catch (error) {
@@ -341,7 +349,16 @@ export class PanelTallerComponent {
   }
 
   private async inicializar(): Promise<void> {
-    try { this.taller.set(await this.supabase.obtenerTallerActual()); await this.cargarTickets(); this.refaccionForm.patchValue({ id_ticket: this.asignados()[0]?.id_ticket ?? 0 }); this.canal = this.supabase.suscribirATicketsAbiertos(() => void this.cargarTickets(), this.taller()?.id_mecanico); }
+    try {
+      const perfil = await this.supabase.obtenerTallerActual();
+      this.perfilTaller.set(perfil);
+      this.perfilConsultado.set(true);
+      if (!perfil || perfil.estatus_suscripcion !== 'Activo') { this.cargando.set(false); return; }
+      this.taller.set(perfil);
+      await this.cargarTickets();
+      this.refaccionForm.patchValue({ id_ticket: this.asignados()[0]?.id_ticket ?? 0 });
+      this.canal = this.supabase.suscribirATicketsAbiertos(() => void this.cargarTickets(), perfil.id_mecanico);
+    }
     catch { this.cargando.set(false); this.error.set('No pudimos iniciar el panel. Revisa la configuración de Supabase.'); }
   }
 }
