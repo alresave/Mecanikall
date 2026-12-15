@@ -4,7 +4,9 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 ## Validación prioritaria
 
-- [ ] **P1** Probar visualmente el chat web en producción: inicio, varios turnos, reinicio, carga y error. La sesión anónima y dos respuestas del servicio ya se probaron; no sustituye la prueba de interfaz.
+- [ ] **P1** Probar visualmente el estado de error del chat web en producción o en un entorno aislado.
+  - Avance 2026-12-15: inicio, dos turnos, estado de carga y reinicio validados visualmente en sesión limpia; se corrigió y desplegó la recarga inesperada de los formularios de chat. El servicio también respondió a dos turnos con sesión anónima.
+- [ ] **P1** Investigar la actualización de la PWA: durante la validación, un perfil de Chrome con una versión anterior siguió mostrando la interfaz antigua mientras una sesión limpia cargó la versión publicada. Verificar activación y aviso de actualización sin borrar datos del usuario.
 - [ ] **P1** Identificar o preparar un entorno aislado con usuarios de cliente y taller antes de probar el flujo completo de tickets y adjuntos. Si se usa producción, evitar generar solicitudes u ofertas reales sin coordinación.
 - [ ] **P1** Validar con una cuenta de taller y un ticket asignado los nuevos borradores de avance de reparación y explicación de cotización: generación, edición, errores y apertura del mensaje correcto en WhatsApp. Confirmar que no se envía automáticamente ni se sobrescriben ediciones durante la generación.
 - [ ] **P1** Comprobar con datos de prueba que las explicaciones de cotización no inventen importes o condiciones y señalen cuando faltan garantía o vigencia; comprobar que el avance refleje fielmente las notas del taller.
@@ -21,7 +23,7 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
   - Avance 2026-12-15: pruebas unitarias de ambas acciones para entradas inválidas, errores del proveedor, salidas inválidas y respuesta válida. Quedan pendientes pruebas HTTP de integración y ejecutarlas en CI.
 - [ ] **P1** Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
 - [ ] **P1** Revisar la autorización y los límites de uso de las acciones de generación de borradores para talleres en `mecanikall-ai`.
-  - Avance 2026-12-15: control implementado localmente para exigir sesión no anónima y taller activo en las cuatro acciones; falta desplegarlo y verificarlo con cuentas reales de cliente y taller. El chat conserva su autorización actual.
+  - Avance 2026-12-15: control desplegado para exigir sesión no anónima y taller activo en las cuatro acciones; una sesión anónima recibió 403 en las cuatro. Falta verificar con cuentas reales de cliente y taller. El chat conserva su autorización actual.
   - Pendiente: definir e implementar un límite persistente del lado del servidor; el límite de longitud del mensaje no limita la frecuencia ni el gasto. Agregar pruebas HTTP de integración de autorización.
 - [ ] **P2** Ejecutar periódicamente `npm audit` y revisar sus hallazgos; la última revisión registrada fue el 2026-08-03.
 - [x] CI de GitHub Actions con pruebas unitarias y build de producción.
@@ -30,6 +32,7 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 ## Mejoras de producto
 
 - [ ] **P1** Validar con talleres la disponibilidad y claridad de los folletos PDF desde la página de acceso y el panel.
+  - Avance 2026-12-15: los tres enlaces aparecen en el acceso de talleres y sus archivos responden correctamente; queda pendiente validarlos con talleres y desde el panel autenticado.
 - [x] Poner el folleto promocional, la guía de incorporación y las preguntas frecuentes a disposición de los talleres en la aplicación.
 - [ ] **P1** Validar con un taller la cola de atención: asignaciones, ofertas pendientes, edición de ofertas y nuevas solicitudes, incluidos cambios en tiempo real y recarga manual.
 - [ ] **P1** Validar el alta con una invitación real de prueba: creación de contraseña, activación administrativa, ubicación, cobertura y notificaciones.
@@ -63,6 +66,7 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 - [x] Publicar el chat web en Vercel y desplegar `mecanikall-ai` en Supabase el 2026-12-12; se validó el servicio de IA con dos turnos.
 - [x] Enviar a GitHub el commit `fff85bd` y desplegar la versión que lo contenía el 2026-08-29.
 - Ya no se requiere configurar Gemini para el prediagnóstico: la función web utiliza OpenAI. Supabase sigue siendo necesario para autenticación y otros servicios de la aplicación.
-- [ ] **P1** Validar en un entorno aislado la función web sin el secreto del webhook ni la creación de tickets del bot; comprobar la sesión anónima, el chat y la creación de solicitudes desde la aplicación.
+- [ ] **P1** Validar en un entorno aislado la función web sin el secreto del webhook ni la creación de tickets del bot; comprobar la creación de solicitudes desde la aplicación.
+  - Avance 2026-12-15: en producción, la sesión anónima y dos turnos de chat respondieron correctamente y `ticketRequest` fue rechazado con HTTP 400. Falta probar el secreto antiguo y el flujo completo de solicitud de forma aislada.
 - [ ] **P1** Ampliar las pruebas del asistente sobre preguntas, continuidad, datos incompletos y señales de peligro.
 - [ ] **P2** Inventariar funciones, cron, secretos y datos históricos del bot de WhatsApp en Supabase y Meta; definir retención y un plan de retirada antes de modificar recursos remotos.
