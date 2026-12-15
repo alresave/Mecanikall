@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseService } from '../../services/supabase.service';
 import { NotificationService } from '../../services/notification.service';
 import { PanelTallerComponent } from './panel-taller.component';
+import { TicketConCliente, TicketStatus } from '../../models';
 
 describe('Borrador de oferta', () => {
   let component: PanelTallerComponent;
@@ -62,5 +63,24 @@ describe('Borrador de oferta', () => {
     resolve('Texto anterior');
     await pending;
     expect(component.mensajesTaller()[clave]).toBe('Edición manual');
+  });
+  it('separa solicitudes nuevas de ofertas pendientes que aún están abiertas y visibles', () => {
+    component.tickets.set([
+      { id_ticket: 1, estatus: TicketStatus.Abierto } as TicketConCliente,
+      { id_ticket: 2, estatus: TicketStatus.Abierto } as TicketConCliente,
+    ]);
+    component.ofertasPendientes.set([
+      { id_ticket: 2, precio_estimado: 500, tiempo_estimado_minutos: 20, mensaje: null },
+      { id_ticket: 3, precio_estimado: 700, tiempo_estimado_minutos: 30, mensaje: null },
+    ]);
+    expect(component.solicitudesNuevas().map(ticket => ticket.id_ticket)).toEqual([1]);
+    expect(component.ofertasVisibles().map(item => item.ticket.id_ticket)).toEqual([2]);
+    component.tickets.set([{ id_ticket: 1, estatus: TicketStatus.Abierto } as TicketConCliente]);
+    expect(component.ofertasVisibles()).toEqual([]);
+  });
+  it('permite editar una oferta pendiente con los datos guardados', () => {
+    component.editarOfertaPendiente({ id_ticket: 2, precio_estimado: 500, tiempo_estimado_minutos: 20, mensaje: 'Revisión' });
+    expect(component.editandoOferta()).toBe(2);
+    expect(component.borradorOferta(2)).toEqual({ precio: 500, minutos: 20, mensaje: 'Revisión' });
   });
 });

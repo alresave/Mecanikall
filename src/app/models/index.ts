@@ -48,6 +48,13 @@ export interface OfertaTicket {
   created_at: string;
 }
 
+export interface OfertaTallerPendiente {
+  id_ticket: number;
+  precio_estimado: number;
+  tiempo_estimado_minutos: number;
+  mensaje: string | null;
+}
+
 export interface Ticket {
   id_ticket: number;
   id_cliente: number;

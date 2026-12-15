@@ -293,6 +293,14 @@ export class SupabaseService {
     return (data ?? []) as TicketConCliente[];
   }
 
+  async obtenerOfertasPendientesTaller(idMecanico: number): Promise<import('../models').OfertaTallerPendiente[]> {
+    const { data, error } = await this.client.from('ofertas_ticket')
+      .select('id_ticket, precio_estimado, tiempo_estimado_minutos, mensaje')
+      .eq('id_mecanico', idMecanico).eq('estatus', 'Pendiente');
+    if (error) throw error;
+    return (data ?? []) as import('../models').OfertaTallerPendiente[];
+  }
+
   async enviarOferta(idTicket: number, precioEstimado: number, tiempoEstimadoMinutos: number, mensaje?: string): Promise<void> {
     const { error } = await this.client.rpc('enviar_oferta', {
       p_id_ticket: idTicket, p_precio_estimado: precioEstimado,
@@ -404,11 +412,12 @@ export class SupabaseService {
     return data;
   }
 
-  suscribirATicketsAbiertos(onChange: () => void): RealtimeChannel {
-    return this.client
+  suscribirATicketsAbiertos(onChange: () => void, idMecanico?: number): RealtimeChannel {
+    const channel = this.client
       .channel('tickets:abiertos')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, onChange)
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, onChange);
+    if (idMecanico !== undefined) channel.on('postgres_changes', { event: '*', schema: 'public', table: 'ofertas_ticket', filter: `id_mecanico=eq.${idMecanico}` }, onChange);
+    return channel.subscribe();
   }
 
   /**
