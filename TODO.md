@@ -7,6 +7,7 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 - [ ] **P1** Probar visualmente el estado de error del chat web en producción o en un entorno aislado.
   - Avance 2026-12-15: inicio, dos turnos, estado de carga y reinicio validados visualmente en sesión limpia; se corrigió y desplegó la recarga inesperada de los formularios de chat. El servicio también respondió a dos turnos con sesión anónima.
 - [ ] **P1** Investigar la actualización de la PWA: durante la validación, un perfil de Chrome con una versión anterior siguió mostrando la interfaz antigua mientras una sesión limpia cargó la versión publicada. Verificar activación y aviso de actualización sin borrar datos del usuario.
+  - Avance 2026-12-17: aviso implementado localmente cuando una versión está lista, con actualización voluntaria y sin recargar automáticamente; pruebas unitarias y build aprobados. Falta desplegar y validar la transición desde una versión anterior, incluido el comportamiento con varias pestañas.
 - [ ] **P1** Identificar o preparar un entorno aislado con usuarios de cliente y taller antes de probar el flujo completo de tickets y adjuntos. Si se usa producción, evitar generar solicitudes u ofertas reales sin coordinación.
 - [ ] **P1** Validar con una cuenta de taller y un ticket asignado los nuevos borradores de avance de reparación y explicación de cotización: generación, edición, errores y apertura del mensaje correcto en WhatsApp. Confirmar que no se envía automáticamente ni se sobrescriben ediciones durante la generación.
 - [ ] **P1** Comprobar con datos de prueba que las explicaciones de cotización no inventen importes o condiciones y señalen cuando faltan garantía o vigencia; comprobar que el avance refleje fielmente las notas del taller.
@@ -19,8 +20,8 @@ Prioridades: **P0** atención inmediata; **P1** alta; **P2** media; **P3** futur
 
 - [x] Agregar pruebas unitarias del chat web para continuidad, error y reintento, carga y reinicio.
 - [ ] **P1** Ampliar en Mecanikall-AI los casos del asistente para preguntas y señales de peligro.
-- [ ] **P1** Agregar pruebas de la función de Supabase para los nuevos borradores: entradas inválidas, errores del proveedor y respuestas vacías o demasiado largas.
-  - Avance 2026-12-15: pruebas unitarias de ambas acciones para entradas inválidas, errores del proveedor, salidas inválidas y respuesta válida. Quedan pendientes pruebas HTTP de integración y ejecutarlas en CI.
+- [ ] **P1** Agregar pruebas HTTP de integración de la función de Supabase para los nuevos borradores y su autorización.
+  - Avance: pruebas unitarias de ambas acciones para entradas inválidas, errores del proveedor, salidas inválidas y respuesta válida; están incluidas en CI desde la integración de repositorios.
 - [ ] **P1** Revisar los controles de abuso y límites del chat, y definir la retención y eliminación de los datos de conversación según el aviso de privacidad.
 - [ ] **P1** Revisar la autorización y los límites de uso de las acciones de generación de borradores para talleres en `mecanikall-ai`.
   - Avance 2026-12-15: control desplegado para exigir sesión no anónima y taller activo en las cuatro acciones; una sesión anónima recibió 403 en las cuatro. Falta verificar con cuentas reales de cliente y taller. El chat conserva su autorización actual.
